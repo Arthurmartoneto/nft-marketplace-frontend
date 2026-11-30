@@ -93,6 +93,7 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-1 lg:hidden">
+          <RealtimeIndicator />
           <CartLink />
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
@@ -141,9 +142,6 @@ export function Header() {
                     </Button>
                   </>
                 )}
-                <div className="pt-4">
-                  <RealtimeIndicator />
-                </div>
               </nav>
             </DialogContent>
           </Dialog>

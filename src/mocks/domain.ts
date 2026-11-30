@@ -7,7 +7,7 @@ import type { Cart, CartItem, Coupon, Network, NftDetail, NftSummary, Quote, Quo
 import { addEth, bpsOf, compareEth, mulEth, subEth } from '@/lib/eth'
 import { db, nextSeq, persist, randomId, type CartRecord, type OrderRecord } from './db'
 import { emitNftUpdated, emitOrderUpdated } from './realtime'
-import { getScenario } from './scenarios'
+import { getScenario, ordersHeld } from './scenarios'
 import { NETWORK_FEE, coupons } from './seed'
 
 export class DomainError extends Error {
@@ -335,7 +335,7 @@ export function createOrder(params: {
     version: 1,
     idempotencyKey: params.idempotencyKey,
     requestHash: params.requestHash,
-    settleAt: now + scenario.orderSettleMs,
+    settleAt: ordersHeld() ? Number.MAX_SAFE_INTEGER : now + scenario.orderSettleMs,
     outcome: scenario.orderOutcome,
     reserved,
     cartId: params.cart.id,
@@ -353,6 +353,8 @@ const timers = new Map<string, ReturnType<typeof setTimeout>>()
 export function scheduleSettle(order: OrderRecord) {
   if (order.status !== 'pending' || timers.has(order.id)) return
   const wait = Math.max(0, order.settleAt - Date.now())
+  // Pedido segurado (testes) ou prazo além do limite do setTimeout (2^31 ms): não agenda.
+  if (wait > 2_147_483_647) return
   timers.set(
     order.id,
     setTimeout(() => {

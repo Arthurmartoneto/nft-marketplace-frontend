@@ -21,10 +21,12 @@ import {
 import {
   SCENARIOS,
   applyScenarioFromUrl,
+  clearForcedFailures,
   forceFailure,
   getScenarioId,
   resetRuntime,
   setFixedLatency,
+  setHoldOrders,
   setScenarioId,
   type FailureKind,
 } from './scenarios'
@@ -46,6 +48,8 @@ const controls = {
   },
   /** Próximas `times` chamadas da rota falham. Ex.: failNext('PUT /me/favorites/:nftId', 500). */
   failNext: (route: string, kind: FailureKind, times = 1) => forceFailure(route, kind, times),
+  /** Remove falhas forçadas (de uma rota ou todas). */
+  clearFailures: (route?: string) => clearForcedFailures(route),
   setLatency: (ms: number | null) => setFixedLatency(ms),
   /** Altera preço/estoque no servidor e emite `nft.updated`. */
   updateNft: (nftId: string, patch: { editionId?: string; priceEth?: string; available?: number }) =>
@@ -78,6 +82,7 @@ const controls = {
   settleOrder: (orderId: string) => settleOrder(orderId),
   /** Bloqueia a liquidação automática (pedido fica pendente até settleOrder). */
   holdOrders() {
+    setHoldOrders(true)
     clearTimers()
     for (const o of Object.values(db().orders)) if (o.status === 'pending') o.settleAt = Number.MAX_SAFE_INTEGER
     persist()

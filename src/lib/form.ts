@@ -13,7 +13,8 @@ export function useZodForm<S extends z.ZodObject>(schema: S, initial: z.input<S>
   type V = z.input<S>
   const [values, setValues] = useState<V>(initial)
   const [errors, setErrors] = useState<Errors<V>>({})
-  const [touched, setTouched] = useState<Partial<Record<keyof V, boolean>>>({})
+  /** Erros aparecem a partir da 1ª tentativa de envio (validar no blur desloca o layout sob o clique). */
+  const [submitted, setSubmitted] = useState(false)
 
   const validate = useCallback(
     (v: V): Errors<V> => {
@@ -32,13 +33,8 @@ export function useZodForm<S extends z.ZodObject>(schema: S, initial: z.input<S>
   const set = <K extends keyof V>(key: K, value: V[K]) => {
     const next = { ...values, [key]: value }
     setValues(next)
-    // Depois de tocado, revalida enquanto digita (só o próprio campo).
-    if (touched[key]) setErrors((e) => ({ ...e, [key]: validate(next)[key], _form: undefined }))
-  }
-
-  const blur = (key: keyof V) => {
-    setTouched((t) => ({ ...t, [key]: true }))
-    setErrors((e) => ({ ...e, [key]: validate(values)[key] }))
+    // Depois da 1ª tentativa, revalida enquanto digita (só o próprio campo).
+    if (submitted) setErrors((e) => ({ ...e, [key]: validate(next)[key], _form: undefined }))
   }
 
   const focusFirst = (errs: Errors<V>) => {
@@ -51,7 +47,7 @@ export function useZodForm<S extends z.ZodObject>(schema: S, initial: z.input<S>
   const submit = (onValid: (data: z.output<S>) => Promise<unknown>) => async (e?: React.FormEvent) => {
     e?.preventDefault()
     const errs = validate(values)
-    setTouched(Object.fromEntries(Object.keys(values as object).map((k) => [k, true])) as Partial<Record<keyof V, boolean>>)
+    setSubmitted(true)
     if (Object.keys(errs).length) {
       setErrors(errs)
       requestAnimationFrame(() => focusFirst(errs))
@@ -74,7 +70,6 @@ export function useZodForm<S extends z.ZodObject>(schema: S, initial: z.input<S>
     name: String(key),
     value: (values[key] ?? '') as string,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => set(key, e.target.value as V[K]),
-    onBlur: () => blur(key),
   })
 
   const fieldId = (key: keyof V) => `${idPrefix}-${String(key)}`

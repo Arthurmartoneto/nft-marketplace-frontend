@@ -8,3 +8,4 @@ blob-report
 .lighthouseci
 lighthouse/runs
 .vercel
+.pw.json

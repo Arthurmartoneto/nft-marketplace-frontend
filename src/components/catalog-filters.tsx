@@ -81,11 +81,11 @@ export function CatalogFilters({ search, onChange, idPrefix = 'f' }: { search: C
 
 export function SortSelect({ value, onChange }: { value: SortOption | undefined; onChange: (s: SortOption | undefined) => void }) {
   return (
-    <div className="flex items-center gap-2">
-      <label htmlFor="sort" className="whitespace-nowrap text-sm font-semibold">
+    <div className="flex min-w-0 items-center gap-2">
+      <label htmlFor="sort" className="whitespace-nowrap text-sm font-semibold max-sm:sr-only">
         Ordenar por
       </label>
-      <NativeSelect id="sort" className="h-11 w-auto" value={value ?? 'recent'} onChange={(e) => onChange(e.target.value === 'recent' ? undefined : (e.target.value as SortOption))}>
+      <NativeSelect id="sort" className="h-11 w-auto min-w-0 max-w-full" value={value ?? 'recent'} onChange={(e) => onChange(e.target.value === 'recent' ? undefined : (e.target.value as SortOption))}>
         {SortOption.options.map((s) => (
           <option key={s} value={s}>
             {SORT_LABEL[s]}

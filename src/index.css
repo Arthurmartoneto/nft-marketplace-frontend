@@ -15,15 +15,18 @@
   --color-surface: #3b3b3b;
   --color-surface-2: #454545;
   --color-foreground: #ffffff;
-  /* #858584 do layout tem contraste 3,6:1 sobre #2B2B2B; clareado para 4,9:1 (AA). */
-  --color-muted: #a3a3a2;
+  /* #858584 do layout tem 3,6:1 sobre #2B2B2B; clareado para ≥ 4,8:1 sobre #2B2B2B, #3B3B3B e #454545 (AA). */
+  --color-muted: #b8b8b7;
   --color-border: #5a5a5a;
-  --color-primary: #a259ff;
-  --color-primary-strong: #8a3ff2;
+  /* #A259FF do layout com texto branco dá 3,9:1; #9645F5 dá 4,7:1 (AA). O tom original segue nos acentos. */
+  --color-primary: #9645f5;
+  --color-primary-strong: #7f35d6;
+  --color-accent: #a259ff;
   --color-primary-foreground: #ffffff;
   --color-success: #3fd17f;
   --color-warning: #ffc24b;
-  --color-danger: #ff6b6b;
+  /* Claro o bastante para 4,7:1 sobre #454545 (texto de erro em cards). */
+  --color-danger: #ff9b9b;
 
   --radius-sm: 10px;
   --radius-md: 15px;

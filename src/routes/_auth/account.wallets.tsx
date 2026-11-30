@@ -27,7 +27,12 @@ function WalletsPage() {
   const { user } = useSession()
   const { returnTo } = Route.useSearch()
   const wallets = useQuery({ ...q.wallets(user?.id ?? '_'), enabled: !!user })
-  const [editing, setEditing] = useState<{ role: WalletRole; wallet: Wallet | null } | null>(null)
+  const [editing, setEditing] = useState<{ role: WalletRole; wallet: Wallet | null; trigger: HTMLElement } | null>(null)
+  const [open, setOpen] = useState(false)
+  const edit = (e: React.MouseEvent<HTMLButtonElement>, role: WalletRole, wallet: Wallet | null) => {
+    setEditing({ role, wallet, trigger: e.currentTarget })
+    setOpen(true)
+  }
 
   if (!user) return null
   return (
@@ -79,14 +84,14 @@ function WalletsPage() {
                         </dd>
                       </div>
                     </dl>
-                    <Button variant="outline" className="mt-auto" onClick={() => setEditing({ role, wallet: w })}>
+                    <Button variant="outline" className="mt-auto" onClick={(e) => edit(e, role, w)}>
                       <Pencil aria-hidden /> Editar
                     </Button>
                   </>
                 ) : (
                   <>
                     <p className="text-muted">Nenhuma carteira cadastrada.</p>
-                    <Button className="mt-auto" onClick={() => setEditing({ role, wallet: null })}>
+                    <Button className="mt-auto" onClick={(e) => edit(e, role, null)}>
                       <Plus aria-hidden /> Cadastrar
                     </Button>
                   </>
@@ -96,10 +101,10 @@ function WalletsPage() {
           })}
         </div>
       )}
-      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
+      <Dialog open={open} onOpenChange={setOpen}>
         {editing && (
-          <DialogContent title={`${editing.wallet ? 'Editar' : 'Cadastrar'} ${ROLE_LABEL[editing.role].toLowerCase()}`}>
-            <WalletForm userId={user.id} role={editing.role} wallet={editing.wallet} onDone={() => setEditing(null)} />
+          <DialogContent title={`${editing.wallet ? 'Editar' : 'Cadastrar'} ${ROLE_LABEL[editing.role].toLowerCase()}`} returnFocusTo={editing.trigger}>
+            <WalletForm userId={user.id} role={editing.role} wallet={editing.wallet} onDone={() => setOpen(false)} key={`${editing.role}-${editing.wallet?.id ?? 'new'}-${String(open)}`} />
           </DialogContent>
         )}
       </Dialog>

@@ -49,7 +49,7 @@ function HomePage() {
           </h2>
           <p className="text-muted">Busque, filtre e ordene a coleção completa.</p>
         </div>
-        <SearchBox value={search.q ?? ''} onChange={(q) => update({ q: q || undefined }, { replace: true })} />
+        <SearchBox value={search.q ?? ''} onChange={(q) => update({ q: q || undefined })} />
         <div className="mt-6 grid gap-8 lg:grid-cols-[240px_1fr]">
           <aside className="hidden lg:block" aria-label="Filtros">
             <CatalogFilters search={search} onChange={(p) => update(p)} idPrefix="desk" />
@@ -122,7 +122,7 @@ function Results({ search, update }: { search: CatalogParams; update: (p: Patch,
             </span>
           )}
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Dialog>
             <DialogTrigger asChild>
               <Button variant="secondary" size="sm" className="lg:hidden">
@@ -137,7 +137,7 @@ function Results({ search, update }: { search: CatalogParams; update: (p: Patch,
         </div>
       </div>
 
-      <div ref={resultsRef} tabIndex={-1} className="scroll-mt-24 outline-none" aria-busy={isFetching}>
+      <div ref={resultsRef} tabIndex={-1} className="scroll-mt-24 outline-none" aria-busy={isFetching} data-testid="results">
         {isError && !data ? (
           <Alert
             tone="error"

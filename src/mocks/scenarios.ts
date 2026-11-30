@@ -111,6 +111,13 @@ const oneShot = new Set<string>()
 const forced = new Map<string, FailureKind[]>()
 /** Atraso fixo forçado (testes que controlam latência). */
 let fixedLatency: number | null = null
+/** Pedidos novos ficam pendentes até liquidação manual (testes). */
+let holdOrders = false
+
+export const setHoldOrders = (v: boolean) => {
+  holdOrders = v
+}
+export const ordersHeld = () => holdOrders
 
 export function resetRuntime() {
   rng = mulberry32(7)
@@ -119,6 +126,7 @@ export function resetRuntime() {
   oneShot.clear()
   forced.clear()
   fixedLatency = null
+  holdOrders = false
 }
 resetRuntime()
 
@@ -150,6 +158,11 @@ export function once(key: string): boolean {
 
 export function forceFailure(route: string, kind: FailureKind, times = 1) {
   forced.set(route, [...(forced.get(route) ?? []), ...Array<FailureKind>(times).fill(kind)])
+}
+
+export function clearForcedFailures(route?: string) {
+  if (route) forced.delete(route)
+  else forced.clear()
 }
 
 export function takeForcedFailure(route: string): FailureKind | null {

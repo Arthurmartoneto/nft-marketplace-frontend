@@ -8,13 +8,16 @@ import { guestCartStore, isApiError, tokenStore } from '@/api/client'
 import { api } from '@/api/endpoints'
 import { keys, queryClient } from '@/api/queries'
 import { realtime } from '@/realtime/socket'
+import { announce } from '@/lib/announcer'
 
 export const sessionQuery = queryOptions({
   queryKey: keys.session,
-  queryFn: async ({ signal }): Promise<Session | null> => {
+  // Sem `signal`: a sessão é compartilhada por guards (beforeLoad) e observers; desmontar
+  // um observer não pode cancelar a verificação que um guard está aguardando.
+  queryFn: async (): Promise<Session | null> => {
     if (!tokenStore.get()) return null
     try {
-      return await api.auth.session({ signal })
+      return await api.auth.session()
     } catch (e) {
       if (isApiError(e) && e.status === 401) {
         tokenStore.set(null)
@@ -54,8 +57,10 @@ export async function startSession(session: Session) {
     try {
       const merged = await api.cart.merge(guest)
       queryClient.setQueryData(keys.cart(session.user.id), merged)
-    } finally {
       guestCartStore.set(null)
+    } catch {
+      // Login não depende do merge: o carrinho do visitante segue guardado para nova tentativa.
+      announce('Não foi possível juntar os itens do carrinho de visitante agora.', 'warning')
     }
   }
   void realtime.connect(session.token, session.user.id)

@@ -33,6 +33,9 @@ const router = createRouter({
   defaultPendingMs: 150,
 })
 
+// Navegação SPA para os testes E2E (sem recarregar e perder o estado de execução do mock).
+if (import.meta.env.VITE_ENABLE_MOCKS === 'true') Object.assign(window, { __router: router })
+
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router

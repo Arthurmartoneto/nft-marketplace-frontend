@@ -14,12 +14,15 @@ export function DialogContent({
   children,
   className,
   side = 'center',
+  returnFocusTo,
 }: {
   title: string
   description?: string
   children: React.ReactNode
   className?: string
   side?: 'center' | 'right' | 'left'
+  /** Diálogo controlado sem <DialogTrigger>: elemento que recebe o foco ao fechar. */
+  returnFocusTo?: HTMLElement | null
 }) {
   const pos =
     side === 'right'
@@ -30,7 +33,14 @@ export function DialogContent({
   return (
     <D.Portal>
       <D.Overlay className="fixed inset-0 z-40 bg-black/70" />
-      <D.Content className={cn('fixed z-50 flex flex-col overflow-y-auto bg-surface p-6 shadow-2xl', pos, className)}>
+      <D.Content
+        className={cn('fixed z-50 flex flex-col overflow-y-auto bg-surface p-6 shadow-2xl', pos, className)}
+        onCloseAutoFocus={(e) => {
+          if (!returnFocusTo) return
+          e.preventDefault()
+          returnFocusTo.focus()
+        }}
+      >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
             <D.Title className="text-xl font-semibold">{title}</D.Title>
