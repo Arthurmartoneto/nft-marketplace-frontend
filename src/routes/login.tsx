@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
 import { useMutation } from '@tanstack/react-query'
-import { z } from 'zod'
+import * as z from 'zod/mini'
 import { LoginInput } from '@/contracts'
 import { api } from '@/api/endpoints'
 import { AuthLayout } from '@/components/auth-layout'
@@ -14,8 +14,8 @@ import { safeRedirect } from '@/lib/redirect'
 import { sessionQuery, startSession } from '@/session/session'
 
 const Search = z.object({
-  redirect: z.string().optional().catch(undefined),
-  reason: z.enum(['expired', 'invalid', 'favorite', 'checkout', 'private']).optional().catch(undefined),
+  redirect: z.catch(z.optional(z.string()), undefined),
+  reason: z.catch(z.optional(z.enum(['expired', 'invalid', 'favorite', 'checkout', 'private'])), undefined),
 })
 
 export const Route = createFileRoute('/login')({

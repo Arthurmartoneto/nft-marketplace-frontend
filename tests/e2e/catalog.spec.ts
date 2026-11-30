@@ -22,7 +22,7 @@ test.describe('Catálogo', () => {
     await expect(page).toHaveURL(/network=ethereum/)
 
     await expect(page.getByTestId('results')).toHaveAttribute('aria-busy', 'false')
-    const prices = await page.getByTestId('card-price').allTextContents()
+    const prices = await page.getByTestId('catalog-grid').getByTestId('card-price').allTextContents()
     const values = prices.map((p) => Number(p.replace(/[^\d,]/g, '').replace(',', '.')))
     expect(values).toEqual([...values].sort((a, b) => a - b))
 
@@ -73,7 +73,7 @@ test.describe('Catálogo', () => {
     await page.getByLabel('Ordenar por').selectOption('popular')
     await expect(page).toHaveURL(/sort=popular/)
     await page.waitForTimeout(3_000)
-    const likesOrder = await page.getByTestId('nft-card').evaluateAll((els) => els.map((e) => e.getAttribute('data-nft-id')))
+    const likesOrder = await page.getByTestId('catalog-grid').getByTestId('nft-card').evaluateAll((els) => els.map((e) => e.getAttribute('data-nft-id')))
     const expected = await app.mock((m) => {
       const all = Array.from({ length: 48 }, (_, i) => m.getNft(`nft-${String(i + 1).padStart(3, '0')}`)!)
       return all

@@ -7,7 +7,7 @@
  * Não há respostas fictícias nem caminhos alternativos de negócio aqui.
  */
 import axios, { AxiosError, type AxiosRequestConfig } from 'axios'
-import type { z } from 'zod'
+import type * as z from 'zod/mini'
 import { ApiError, type ErrorCode } from '@/contracts'
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'https://api.nft-market.mock'
@@ -94,7 +94,7 @@ http.interceptors.response.use(
 )
 
 /** Requisição tipada: a resposta é validada pelo schema do contrato. */
-export async function request<S extends z.ZodType>(schema: S, config: AxiosRequestConfig): Promise<z.infer<S>> {
+export async function request<S extends z.ZodMiniType>(schema: S, config: AxiosRequestConfig): Promise<z.infer<S>> {
   const res = await http.request(config)
   const parsed = schema.safeParse(res.data)
   if (!parsed.success) {

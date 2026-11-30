@@ -1,7 +1,7 @@
 /**
  * Handlers REST do servidor simulado. Contratos em `src/contracts` e no README.
  */
-import { z } from 'zod'
+import * as z from 'zod/mini'
 import {
   AddCartItemInput,
   CatalogParams,
@@ -107,12 +107,13 @@ const auth = [
 
 /* ------------------------------ Catálogo ------------------------------ */
 
-const CatalogQuery = CatalogParams.extend({
-  category: z.array(Category).optional(),
-  network: Network.optional(),
-  sort: SortOption.optional(),
-  page: z.coerce.number().int().positive().optional(),
-  available: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+/** Query string → parâmetros. Diferente da rota, aqui valor inválido é erro 422 (não é ignorado). */
+const CatalogQuery = z.extend(CatalogParams, {
+  category: z.optional(z.array(Category)),
+  network: z.optional(Network),
+  sort: z.optional(SortOption),
+  page: z.optional(z.coerce.number().check(z.int(), z.positive())),
+  available: z.optional(z.pipe(z.enum(['true', 'false']), z.transform((v) => v === 'true'))),
 })
 
 const catalog = [
@@ -225,7 +226,7 @@ const cart = [
     return ok(cartView(c), { status: 201 })
   }),
   r.patch('/cart/items/:itemId', async (ctx) => {
-    const input = await ctx.body(z.object({ quantity: z.number().int().positive('Quantidade mínima é 1') }))
+    const input = await ctx.body(z.object({ quantity: z.int().check(z.positive('Quantidade mínima é 1')) }))
     const c = cartFor(ctx)
     setItemQuantity(c, param(ctx, 'itemId'), input.quantity)
     return ok(cartView(c))

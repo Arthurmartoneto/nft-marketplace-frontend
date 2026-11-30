@@ -4,12 +4,12 @@
  * no envio inválido o foco vai para o primeiro campo com erro.
  */
 import { useCallback, useState } from 'react'
-import type { z } from 'zod'
+import type * as z from 'zod/mini'
 import { isApiError } from '@/api/client'
 
 type Errors<T> = Partial<Record<keyof T | '_form', string>>
 
-export function useZodForm<S extends z.ZodObject>(schema: S, initial: z.input<S>, idPrefix: string) {
+export function useZodForm<S extends z.ZodMiniObject>(schema: S, initial: z.input<S>, idPrefix: string) {
   type V = z.input<S>
   const [values, setValues] = useState<V>(initial)
   const [errors, setErrors] = useState<Errors<V>>({})

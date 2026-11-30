@@ -2,15 +2,18 @@
  * Contratos compartilhados entre transporte (MSW handlers), cliente HTTP (Axios),
  * estado (TanStack Query) e interface. Toda resposta REST é validada por estes
  * schemas no cliente; os handlers do mock constroem as respostas a partir deles.
+ *
+ * `zod/mini` (API funcional, tree-shakeable): ~4 KB gzip contra ~90 KB do zod clássico
+ * no bundle principal, com impacto direto no LCP mobile.
  */
-import { z } from 'zod'
+import * as z from 'zod/mini'
 
 /* ------------------------------------------------------------------ */
 /* Primitivos                                                          */
 /* ------------------------------------------------------------------ */
 
 /** Valor em ETH trafegado como string decimal (até 18 casas). Nunca number. */
-export const EthAmount = z.string().regex(/^\d+(\.\d{1,18})?$/, 'Valor ETH inválido')
+export const EthAmount = z.string().check(z.regex(/^\d+(\.\d{1,18})?$/, 'Valor ETH inválido'))
 export type EthAmount = z.infer<typeof EthAmount>
 
 export const Network = z.enum(['ethereum', 'polygon', 'arbitrum'])
@@ -69,9 +72,9 @@ export const ApiError = z.object({
     code: ErrorCode,
     message: z.string(),
     /** Erros por campo, chave = nome do campo no formulário. */
-    fields: z.record(z.string(), z.string()).optional(),
+    fields: z.optional(z.record(z.string(), z.string())),
     /** Dados extras (ex.: nova cotação em QUOTE_STALE). */
-    details: z.unknown().optional(),
+    details: z.optional(z.unknown()),
   }),
 })
 export type ApiError = z.infer<typeof ApiError>
@@ -86,7 +89,7 @@ export const User = z.object({
   username: z.string(),
   email: z.email(),
   bio: z.string(),
-  avatarUrl: z.string().nullable(),
+  avatarUrl: z.nullable(z.string()),
 })
 export type User = z.infer<typeof User>
 
@@ -97,27 +100,27 @@ export const Session = z.object({
 })
 export type Session = z.infer<typeof Session>
 
-const password = z
-  .string()
-  .min(8, 'Mínimo de 8 caracteres')
-  .max(72, 'Máximo de 72 caracteres')
-  .regex(/[A-Za-z]/, 'Inclua ao menos uma letra')
-  .regex(/\d/, 'Inclua ao menos um número')
+const password = z.string().check(
+  z.minLength(8, 'Mínimo de 8 caracteres'),
+  z.maxLength(72, 'Máximo de 72 caracteres'),
+  z.regex(/[A-Za-z]/, 'Inclua ao menos uma letra'),
+  z.regex(/\d/, 'Inclua ao menos um número'),
+)
 
 export const LoginInput = z.object({
   email: z.email('E-mail inválido'),
-  password: z.string().min(1, 'Informe a senha'),
+  password: z.string().check(z.minLength(1, 'Informe a senha')),
 })
 export type LoginInput = z.infer<typeof LoginInput>
 
 export const RegisterInput = z.object({
-  name: z.string().trim().min(2, 'Informe seu nome').max(60),
-  username: z
-    .string()
-    .trim()
-    .min(3, 'Mínimo de 3 caracteres')
-    .max(24, 'Máximo de 24 caracteres')
-    .regex(/^[a-z0-9_]+$/, 'Use letras minúsculas, números e _'),
+  name: z.string().check(z.trim(), z.minLength(2, 'Informe seu nome'), z.maxLength(60)),
+  username: z.string().check(
+    z.trim(),
+    z.minLength(3, 'Mínimo de 3 caracteres'),
+    z.maxLength(24, 'Máximo de 24 caracteres'),
+    z.regex(/^[a-z0-9_]+$/, 'Use letras minúsculas, números e _'),
+  ),
   email: z.email('E-mail inválido'),
   password,
 })
@@ -127,12 +130,12 @@ export const ProfileInput = z.object({
   name: RegisterInput.shape.name,
   username: RegisterInput.shape.username,
   email: z.email('E-mail inválido'),
-  bio: z.string().max(280, 'Máximo de 280 caracteres'),
+  bio: z.string().check(z.maxLength(280, 'Máximo de 280 caracteres')),
 })
 export type ProfileInput = z.infer<typeof ProfileInput>
 
 export const PasswordInput = z.object({
-  currentPassword: z.string().min(1, 'Informe a senha atual'),
+  currentPassword: z.string().check(z.minLength(1, 'Informe a senha atual')),
   newPassword: password,
 })
 export type PasswordInput = z.infer<typeof PasswordInput>
@@ -152,10 +155,10 @@ export const Edition = z.object({
   id: z.string(),
   name: z.string(),
   priceEth: EthAmount,
-  supply: z.number().int().nonnegative(),
-  available: z.number().int().nonnegative(),
+  supply: z.int().check(z.nonnegative()),
+  available: z.int().check(z.nonnegative()),
   /** Limite por pedido. */
-  maxPerOrder: z.number().int().positive(),
+  maxPerOrder: z.int().check(z.positive()),
 })
 export type Edition = z.infer<typeof Edition>
 
@@ -168,14 +171,14 @@ export const NftSummary = z.object({
   network: Network,
   /** Menor preço entre as edições disponíveis (ou entre todas, se esgotado). */
   floorPriceEth: EthAmount,
-  available: z.number().int().nonnegative(),
-  likes: z.number().int().nonnegative(),
+  available: z.int().check(z.nonnegative()),
+  likes: z.int().check(z.nonnegative()),
   createdAt: z.iso.datetime(),
-  version: z.number().int().nonnegative(),
+  version: z.int().check(z.nonnegative()),
 })
 export type NftSummary = z.infer<typeof NftSummary>
 
-export const NftDetail = NftSummary.extend({
+export const NftDetail = z.extend(NftSummary, {
   description: z.string(),
   gallery: z.array(z.object({ url: z.string(), alt: z.string() })),
   editions: z.array(Edition),
@@ -198,24 +201,24 @@ export const PAGE_SIZE = 12
 
 /** Parâmetros do catálogo — também é o schema de busca da rota "/". */
 export const CatalogParams = z.object({
-  q: z.string().trim().max(80).optional().catch(undefined),
-  category: z.array(Category).optional().catch(undefined),
-  network: Network.optional().catch(undefined),
-  minPrice: EthAmount.optional().catch(undefined),
-  maxPrice: EthAmount.optional().catch(undefined),
-  available: z.boolean().optional().catch(undefined),
-  sort: SortOption.optional().catch(undefined),
-  page: z.number().int().positive().optional().catch(undefined),
+  q: z.catch(z.optional(z.string().check(z.trim(), z.maxLength(80))), undefined),
+  category: z.catch(z.optional(z.array(Category)), undefined),
+  network: z.catch(z.optional(Network), undefined),
+  minPrice: z.catch(z.optional(EthAmount), undefined),
+  maxPrice: z.catch(z.optional(EthAmount), undefined),
+  available: z.catch(z.optional(z.boolean()), undefined),
+  sort: z.catch(z.optional(SortOption), undefined),
+  page: z.catch(z.optional(z.int().check(z.positive())), undefined),
 })
 export type CatalogParams = z.infer<typeof CatalogParams>
 
-export const Paginated = <T extends z.ZodType>(item: T) =>
+export const Paginated = <T extends z.ZodMiniType>(item: T) =>
   z.object({
     items: z.array(item),
-    page: z.number().int().positive(),
-    pageSize: z.number().int().positive(),
-    total: z.number().int().nonnegative(),
-    totalPages: z.number().int().nonnegative(),
+    page: z.int().check(z.positive()),
+    pageSize: z.int().check(z.positive()),
+    total: z.int().check(z.nonnegative()),
+    totalPages: z.int().check(z.nonnegative()),
   })
 
 export const CatalogPage = Paginated(NftSummary)
@@ -238,30 +241,30 @@ export const CartItem = z.object({
   id: z.string(),
   nftId: z.string(),
   editionId: z.string(),
-  quantity: z.number().int().positive(),
+  quantity: z.int().check(z.positive()),
   name: z.string(),
   editionName: z.string(),
   imageUrl: z.string(),
   network: Network,
   unitPriceEth: EthAmount,
-  available: z.number().int().nonnegative(),
-  maxPerOrder: z.number().int().positive(),
+  available: z.int().check(z.nonnegative()),
+  maxPerOrder: z.int().check(z.positive()),
 })
 export type CartItem = z.infer<typeof CartItem>
 
 export const Cart = z.object({
   id: z.string(),
-  ownerId: z.string().nullable(),
+  ownerId: z.nullable(z.string()),
   items: z.array(CartItem),
-  couponCode: z.string().nullable(),
-  version: z.number().int().nonnegative(),
+  couponCode: z.nullable(z.string()),
+  version: z.int().check(z.nonnegative()),
 })
 export type Cart = z.infer<typeof Cart>
 
 export const AddCartItemInput = z.object({
   nftId: z.string(),
   editionId: z.string(),
-  quantity: z.number().int().positive(),
+  quantity: z.int().check(z.positive()),
 })
 export type AddCartItemInput = z.infer<typeof AddCartItemInput>
 
@@ -275,10 +278,10 @@ export const QuoteLine = z.object({
   name: z.string(),
   editionName: z.string(),
   imageUrl: z.string(),
-  quantity: z.number().int().positive(),
+  quantity: z.int().check(z.positive()),
   unitPriceEth: EthAmount,
   lineTotalEth: EthAmount,
-  available: z.number().int().nonnegative(),
+  available: z.int().check(z.nonnegative()),
   status: QuoteLineStatus,
 })
 export type QuoteLine = z.infer<typeof QuoteLine>
@@ -287,16 +290,16 @@ export const Coupon = z.object({
   code: z.string(),
   description: z.string(),
   /** Percentual de desconto em pontos-base (1000 = 10%). */
-  percentBps: z.number().int().nonnegative(),
+  percentBps: z.int().check(z.nonnegative()),
 })
 export type Coupon = z.infer<typeof Coupon>
 
 export const Quote = z.object({
   id: z.string(),
-  cartVersion: z.number().int().nonnegative(),
+  cartVersion: z.int().check(z.nonnegative()),
   network: Network,
   lines: z.array(QuoteLine),
-  coupon: Coupon.nullable(),
+  coupon: z.nullable(Coupon),
   subtotalEth: EthAmount,
   discountEth: EthAmount,
   networkFeeEth: EthAmount,
@@ -310,7 +313,7 @@ export type Quote = z.infer<typeof Quote>
 
 export const QuoteInput = z.object({ network: Network })
 
-export const CouponInput = z.object({ code: z.string().trim().min(1, 'Informe o cupom').max(32) })
+export const CouponInput = z.object({ code: z.string().check(z.trim(), z.minLength(1, 'Informe o cupom'), z.maxLength(32)) })
 
 /* ------------------------------------------------------------------ */
 /* Carteiras                                                           */
@@ -334,17 +337,17 @@ export const Wallet = z.object({
   label: z.string(),
   provider: WalletProvider,
   address: z.string(),
-  networks: z.array(Network).min(1),
+  networks: z.array(Network).check(z.minLength(1)),
   updatedAt: z.iso.datetime(),
 })
 export type Wallet = z.infer<typeof Wallet>
 
 export const WalletInput = z.object({
   role: WalletRole,
-  label: z.string().trim().min(2, 'Informe um nome').max(40, 'Máximo de 40 caracteres'),
+  label: z.string().check(z.trim(), z.minLength(2, 'Informe um nome'), z.maxLength(40, 'Máximo de 40 caracteres')),
   provider: WalletProvider,
-  address: z.string().trim().regex(/^0x[a-fA-F0-9]{40}$/, 'Endereço deve ter 0x + 40 caracteres hexadecimais'),
-  networks: z.array(Network).min(1, 'Selecione ao menos uma rede'),
+  address: z.string().check(z.trim(), z.regex(/^0x[a-fA-F0-9]{40}$/, 'Endereço deve ter 0x + 40 caracteres hexadecimais')),
+  networks: z.array(Network).check(z.minLength(1, 'Selecione ao menos uma rede')),
 })
 export type WalletInput = z.infer<typeof WalletInput>
 
@@ -364,9 +367,9 @@ export const OrderStatus = z.enum(['pending', 'confirmed', 'rejected'])
 export type OrderStatus = z.infer<typeof OrderStatus>
 
 export const Buyer = z.object({
-  fullName: z.string().trim().min(3, 'Informe o nome completo').max(80),
+  fullName: z.string().check(z.trim(), z.minLength(3, 'Informe o nome completo'), z.maxLength(80)),
   email: z.email('E-mail inválido'),
-  country: z.string().trim().min(2, 'Informe o país').max(56),
+  country: z.string().check(z.trim(), z.minLength(2, 'Informe o país'), z.maxLength(56)),
 })
 export type Buyer = z.infer<typeof Buyer>
 
@@ -384,22 +387,22 @@ export const Order = z.object({
   userId: z.string(),
   status: OrderStatus,
   /** Motivo da recusa, quando status = rejected. */
-  failureReason: z.string().nullable(),
+  failureReason: z.nullable(z.string()),
   network: Network,
   walletAddress: z.string(),
   buyer: Buyer,
   /** Snapshot imutável no momento da criação. */
   lines: z.array(QuoteLine),
-  coupon: Coupon.nullable(),
+  coupon: z.nullable(Coupon),
   subtotalEth: EthAmount,
   discountEth: EthAmount,
   networkFeeEth: EthAmount,
   totalEth: EthAmount,
-  txHash: z.string().nullable(),
-  explorerUrl: z.string().nullable(),
+  txHash: z.nullable(z.string()),
+  explorerUrl: z.nullable(z.string()),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
-  version: z.number().int().nonnegative(),
+  version: z.int().check(z.nonnegative()),
 })
 export type Order = z.infer<typeof Order>
 
@@ -414,29 +417,29 @@ const EventBase = z.object({
   id: z.string(),
   occurredAt: z.iso.datetime(),
   /** Versão do recurso após o evento; eventos com versão ≤ conhecida são ignorados. */
-  version: z.number().int().nonnegative(),
+  version: z.int().check(z.nonnegative()),
 })
 
-export const NftUpdatedEvent = EventBase.extend({
+export const NftUpdatedEvent = z.extend(EventBase, {
   type: z.literal('nft.updated'),
   resource: z.object({ type: z.literal('nft'), id: z.string() }),
   data: z.object({
     floorPriceEth: EthAmount,
-    available: z.number().int().nonnegative(),
-    editions: z.array(Edition.pick({ id: true, priceEth: true, available: true })),
+    available: z.int().check(z.nonnegative()),
+    editions: z.array(z.pick(Edition, { id: true, priceEth: true, available: true })),
   }),
 })
 export type NftUpdatedEvent = z.infer<typeof NftUpdatedEvent>
 
-export const OrderUpdatedEvent = EventBase.extend({
+export const OrderUpdatedEvent = z.extend(EventBase, {
   type: z.literal('order.updated'),
   resource: z.object({ type: z.literal('order'), id: z.string() }),
   /** Dono do pedido: o cliente descarta eventos de outro usuário. */
   userId: z.string(),
   data: z.object({
     status: OrderStatus,
-    failureReason: z.string().nullable(),
-    txHash: z.string().nullable(),
+    failureReason: z.nullable(z.string()),
+    txHash: z.nullable(z.string()),
   }),
 })
 export type OrderUpdatedEvent = z.infer<typeof OrderUpdatedEvent>

@@ -52,10 +52,13 @@ setSessionLostHandler((code) => {
   }
 })
 
+/** Fora do caminho crítico: o socket abre quando o navegador fica ocioso após a 1ª pintura. */
+const whenIdle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 200))
+
 queryClient
   .fetchQuery(sessionQuery)
-  .then((s) => realtime.connect(s?.token ?? null, s?.user.id ?? null))
-  .catch(() => realtime.connect(null, null))
+  .then((s) => whenIdle(() => void realtime.connect(s?.token ?? null, s?.user.id ?? null)))
+  .catch(() => whenIdle(() => void realtime.connect(null, null)))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

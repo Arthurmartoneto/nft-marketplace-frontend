@@ -1,12 +1,14 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { LogOut, Menu, ShoppingCart, Store, User, Wallet } from 'lucide-react'
-import { useState } from 'react'
+import { LogOut, Menu, ShoppingCart, User } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog'
 import { useCart } from '@/features/cart'
 import { logout, useSession } from '@/session/session'
 import { announce } from '@/lib/announcer'
 import { RealtimeIndicator } from './realtime-indicator'
+
+/** Menu móvel (Radix Dialog) carregado sob demanda: fora do bundle inicial. */
+const MobileMenu = lazy(() => import('./mobile-menu'))
 
 export function Logo() {
   return (
@@ -49,6 +51,11 @@ export function Header() {
   const { user, isLoading } = useSession()
   const doLogout = useLogout()
   const [open, setOpen] = useState(false)
+  const [trigger, setTrigger] = useState<HTMLElement | null>(null)
+  const openMenu = (el: HTMLElement) => {
+    setTrigger(el)
+    setOpen(true)
+  }
 
   const navLink = 'rounded-[var(--radius-lg)] px-3 py-2 font-semibold hover:bg-surface [&.active]:text-[#c9a3ff]'
 
@@ -95,56 +102,14 @@ export function Header() {
         <div className="flex items-center gap-1 lg:hidden">
           <RealtimeIndicator />
           <CartLink />
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Abrir menu">
-                <Menu aria-hidden />
-              </Button>
-            </DialogTrigger>
-            <DialogContent title="Menu" side="right">
-              <nav aria-label="Menu móvel" className="flex flex-col gap-2" onClick={(e) => (e.target as HTMLElement).closest('a') && setOpen(false)}>
-                <Link to="/" className={navLink}>
-                  <Store className="mr-2 inline size-5" aria-hidden />
-                  Marketplace
-                </Link>
-                {user ? (
-                  <>
-                    <Link to="/account/profile" className={navLink}>
-                      <User className="mr-2 inline size-5" aria-hidden />
-                      Perfil
-                    </Link>
-                    <Link to="/account/wallets" className={navLink}>
-                      <Wallet className="mr-2 inline size-5" aria-hidden />
-                      Carteiras
-                    </Link>
-                    <p className="px-3 pt-4 text-sm text-muted">Conectado como {user.name}</p>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setOpen(false)
-                        void doLogout()
-                      }}
-                    >
-                      <LogOut aria-hidden /> Sair
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Button asChild>
-                      <Link to="/login" search={{ redirect: undefined, reason: undefined }}>
-                        Entrar
-                      </Link>
-                    </Button>
-                    <Button asChild variant="outline">
-                      <Link to="/register" search={{ redirect: undefined }}>
-                        Criar conta
-                      </Link>
-                    </Button>
-                  </>
-                )}
-              </nav>
-            </DialogContent>
-          </Dialog>
+          <Button variant="ghost" size="icon" aria-label="Abrir menu" aria-haspopup="dialog" aria-expanded={open} onClick={(e) => openMenu(e.currentTarget)}>
+            <Menu aria-hidden />
+          </Button>
+          {trigger && (
+            <Suspense fallback={null}>
+              <MobileMenu open={open} onOpenChange={setOpen} returnFocusTo={trigger} navLink={navLink} onLogout={doLogout} />
+            </Suspense>
+          )}
         </div>
       </div>
     </header>

@@ -3,7 +3,7 @@
  * formato único de erro e validação do corpo com os mesmos schemas do cliente.
  */
 import { HttpResponse, delay, http, type DefaultBodyType, type HttpResponseResolver, type PathParams } from 'msw'
-import type { z } from 'zod'
+import type * as z from 'zod/mini'
 import type { ApiError, ErrorCode } from '@/contracts'
 import { db, loadDb, type UserRecord } from './db'
 import { DomainError, resumeOrders } from './domain'
@@ -58,7 +58,7 @@ export class Ctx {
     return u
   }
 
-  async body<S extends z.ZodType>(schema: S): Promise<z.infer<S>> {
+  async body<S extends z.ZodMiniType>(schema: S): Promise<z.infer<S>> {
     let raw: unknown
     try {
       raw = await this.request.clone().json()

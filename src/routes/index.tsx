@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Loader2, Search, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -9,8 +9,7 @@ import { NftCard, NftCardSkeleton } from '@/components/nft-card'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Alert, Skeleton } from '@/components/ui/misc'
-import { formatEth } from '@/lib/eth'
+import { Alert } from '@/components/ui/misc'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/')({
@@ -41,6 +40,7 @@ function HomePage() {
 
   return (
     <>
+      <Hero />
       <Featured />
       <section aria-labelledby="catalog-title" className="mx-auto max-w-6xl px-5 py-12" id="catalogo">
         <div className="mb-8 space-y-2">
@@ -198,11 +198,10 @@ function Results({ search, update }: { search: CatalogParams; update: (p: Patch,
   )
 }
 
-function Featured() {
-  const { data, isPending, isError } = useQuery(q.featured())
-  const hero = data?.items[0]
+/** Hero estático (parte do layout) + destaques vindos da API. */
+function Hero() {
   return (
-    <section aria-labelledby="hero-title" className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-12 md:grid-cols-2 md:py-20">
+    <section aria-labelledby="hero-title" className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-8 pt-12 md:grid-cols-2 md:pt-20">
       <div className="space-y-6">
         <h1 id="hero-title" className="text-4xl font-semibold leading-tight sm:text-5xl lg:text-6xl">
           Descubra arte digital e colecione NFTs
@@ -226,41 +225,44 @@ function Featured() {
           </div>
         </dl>
       </div>
-      <div aria-label="Destaques" role="region">
-        {isPending ? (
-          <Skeleton className="aspect-[4/5] w-full rounded-[var(--radius-lg)]" />
-        ) : isError || !hero ? (
-          <div className="grid aspect-[4/5] place-items-center rounded-[var(--radius-lg)] bg-surface p-8 text-center text-muted">Destaques indisponíveis no momento.</div>
-        ) : (
-          <div className="overflow-hidden rounded-[var(--radius-lg)] bg-surface" data-testid="featured">
-            <img src={hero.imageUrl} alt={`Obra em destaque: ${hero.name}`} width={400} height={400} fetchPriority="high" className="aspect-square w-full object-cover" />
-            <div className="flex items-end justify-between gap-4 p-5">
-              <div>
-                <h2 className="text-xl font-semibold">
-                  <Link to="/nft/$nftId" params={{ nftId: hero.id }} className="hover:underline">
-                    {hero.name}
-                  </Link>
-                </h2>
-                <p className="mt-1 flex items-center gap-2 font-mono text-sm">
-                  <img src={hero.artist.avatarUrl} alt="" width={24} height={24} className="size-6 rounded-full" />
-                  {hero.artist.name}
-                </p>
-              </div>
-              <p className="font-mono text-sm">{formatEth(hero.floorPriceEth)}</p>
-            </div>
-            <ul className="grid grid-cols-2 gap-3 px-5 pb-5">
-              {data.items.slice(1).map((n) => (
-                <li key={n.id}>
-                  <Link to="/nft/$nftId" params={{ nftId: n.id }} className="flex items-center gap-3 rounded-[var(--radius-sm)] bg-surface-2 p-2 hover:bg-[#505050]">
-                    <img src={n.imageUrl} alt="" width={48} height={48} className="size-12 rounded-md" loading="lazy" />
-                    <span className="min-w-0 truncate text-sm font-semibold">{n.name}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+      <img
+        src="/assets/hero.svg"
+        alt=""
+        width={600}
+        height={600}
+        fetchPriority="high"
+        className="aspect-square w-full rounded-[var(--radius-lg)] bg-surface object-cover"
+      />
+    </section>
+  )
+}
+
+function Featured() {
+  const { data, isPending, isError, refetch } = useQuery(q.featured())
+  return (
+    <section aria-labelledby="featured-title" className="mx-auto max-w-6xl px-5 py-8">
+      <h2 id="featured-title" className="mb-6 text-3xl font-semibold">
+        Destaques
+      </h2>
+      {isPending ? (
+        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label="Carregando destaques">
+          {[0, 1, 2].map((i) => (
+            <li key={i}>
+              <NftCardSkeleton />
+            </li>
+          ))}
+        </ul>
+      ) : isError ? (
+        <Alert tone="error" title="Destaques indisponíveis no momento" action={<Button size="sm" onClick={() => refetch()}>Tentar de novo</Button>} />
+      ) : (
+        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-testid="featured">
+          {data.items.map((n) => (
+            <li key={n.id}>
+              <NftCard nft={n} />
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }

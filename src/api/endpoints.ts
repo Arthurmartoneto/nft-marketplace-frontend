@@ -1,5 +1,5 @@
 /** Funções REST tipadas, uma por operação do contrato. */
-import { z } from 'zod'
+import * as z from 'zod/mini'
 import {
   Cart,
   CatalogPage,

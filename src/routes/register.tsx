@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
 import { useMutation } from '@tanstack/react-query'
-import { z } from 'zod'
+import * as z from 'zod/mini'
 import { RegisterInput } from '@/contracts'
 import { api } from '@/api/endpoints'
 import { AuthLayout } from '@/components/auth-layout'
@@ -13,7 +13,7 @@ import { safeRedirect } from '@/lib/redirect'
 import { sessionQuery, startSession } from '@/session/session'
 
 export const Route = createFileRoute('/register')({
-  validateSearch: z.object({ redirect: z.string().optional().catch(undefined) }),
+  validateSearch: z.object({ redirect: z.catch(z.optional(z.string()), undefined) }),
   beforeLoad: async ({ context, search }) => {
     const s = await context.queryClient.ensureQueryData(sessionQuery)
     if (s) throw redirect({ to: safeRedirect(search.redirect) })

@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Heart, ShoppingCart } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { z } from 'zod'
+import * as z from 'zod/mini'
 import { CATEGORY_LABEL, NETWORK_LABEL, type NftDetail } from '@/contracts'
 import { isApiError } from '@/api/client'
 import { q } from '@/api/queries'
@@ -17,7 +17,7 @@ import { cn, shortAddress } from '@/lib/utils'
 import { useSession } from '@/session/session'
 
 export const Route = createFileRoute('/nft/$nftId')({
-  validateSearch: z.object({ edition: z.string().optional().catch(undefined) }),
+  validateSearch: z.object({ edition: z.catch(z.optional(z.string()), undefined) }),
   loader: ({ context, params }) => {
     void context.queryClient.prefetchQuery(q.nft(params.nftId))
   },

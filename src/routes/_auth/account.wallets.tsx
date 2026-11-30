@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { z } from 'zod'
+import * as z from 'zod/mini'
 import { NETWORK_LABEL, Network, WALLET_PROVIDER_LABEL, WalletInput, WalletProvider, type Wallet, type WalletRole } from '@/contracts'
 import { api } from '@/api/endpoints'
 import { keys, q } from '@/api/queries'
@@ -17,7 +17,7 @@ import { useZodForm } from '@/lib/form'
 import { useSession } from '@/session/session'
 
 export const Route = createFileRoute('/_auth/account/wallets')({
-  validateSearch: z.object({ returnTo: z.enum(['/checkout']).optional().catch(undefined) }),
+  validateSearch: z.object({ returnTo: z.catch(z.optional(z.enum(['/checkout'])), undefined) }),
   component: WalletsPage,
 })
 

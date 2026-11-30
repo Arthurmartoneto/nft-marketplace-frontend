@@ -1,6 +1,6 @@
 import { Outlet, createRootRouteWithContext } from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Header } from '@/components/layout/header'
 import { Footer } from '@/components/layout/footer'
 import { NotFound } from '@/components/route-states'
@@ -14,6 +14,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 })
 
 function RootLayout() {
+  // Painel de cenários só depois da 1ª pintura (fora do caminho crítico do LCP).
+  const [panel, setPanel] = useState(false)
+  useEffect(() => {
+    if (!MockPanel) return
+    const t = setTimeout(() => setPanel(true), 1500)
+    return () => clearTimeout(t)
+  }, [])
   return (
     <div className="flex min-h-dvh flex-col">
       <a href="#conteudo" className="sr-only-focusable fixed left-4 top-4 z-[70] rounded-md bg-primary px-4 py-2 font-semibold">
@@ -25,7 +32,7 @@ function RootLayout() {
       </main>
       <Footer />
       <Toaster />
-      {MockPanel && (
+      {MockPanel && panel && (
         <Suspense fallback={null}>
           <MockPanel />
         </Suspense>

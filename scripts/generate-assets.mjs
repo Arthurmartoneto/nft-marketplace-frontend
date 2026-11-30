@@ -66,4 +66,6 @@ for (let i = 1; i <= NFT_COUNT; i++) {
   for (let v = 0; v < 3; v++) writeFileSync(`public/assets/nfts/nft-${id}-${v}.svg`, art(i, v))
 }
 for (let i = 1; i <= ARTIST_COUNT; i++) writeFileSync(`public/assets/artists/artist-${String(i).padStart(2, '0')}.svg`, avatar(i))
+// Arte do hero (estática, parte do layout da página inicial).
+writeFileSync('public/assets/hero.svg', art(777, 0).replace('viewBox="0 0 400 400" width="400" height="400"', 'viewBox="0 0 400 400" width="600" height="600"'))
 console.log(`Gerados ${NFT_COUNT * 3} SVGs de NFT e ${ARTIST_COUNT} avatares.`)

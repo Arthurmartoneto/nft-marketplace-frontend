@@ -1,0 +1,12 @@
+{
+  "$comment": "Configuração versionada da auditoria (scripts/lighthouse.mjs). Build otimizado + cenário padrão dos mocks.",
+  "baseUrl": "http://localhost:4173",
+  "runs": 3,
+  "pages": [
+    { "name": "inicio", "path": "/" },
+    { "name": "detalhe", "path": "/nft/nft-002" }
+  ],
+  "profiles": ["mobile", "desktop"],
+  "categories": ["performance", "accessibility", "best-practices", "seo"],
+  "targets": { "performance": 90, "accessibility": 95, "best-practices": 95, "seo": 90 }
+}
