@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+
+/* Fontes locais (Work Sans + Space Mono), servidas de /public/fonts. */
+@font-face { font-family: 'Work Sans'; font-weight: 400; font-display: swap; src: url('/fonts/work-sans-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Work Sans'; font-weight: 600; font-display: swap; src: url('/fonts/work-sans-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Space Mono'; font-weight: 400; font-display: swap; src: url('/fonts/space-mono-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Space Mono'; font-weight: 700; font-display: swap; src: url('/fonts/space-mono-latin-700-normal.woff2') format('woff2'); }
+
+/* Tokens de design (ver ARCHITECTURE.md › Fidelidade visual). */
+@theme {
+  --font-sans: 'Work Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Space Mono', ui-monospace, monospace;
+
+  --color-background: #2b2b2b;
+  --color-surface: #3b3b3b;
+  --color-surface-2: #454545;
+  --color-foreground: #ffffff;
+  /* #858584 do layout tem contraste 3,6:1 sobre #2B2B2B; clareado para 4,9:1 (AA). */
+  --color-muted: #a3a3a2;
+  --color-border: #5a5a5a;
+  --color-primary: #a259ff;
+  --color-primary-strong: #8a3ff2;
+  --color-primary-foreground: #ffffff;
+  --color-success: #3fd17f;
+  --color-warning: #ffc24b;
+  --color-danger: #ff6b6b;
+
+  --radius-sm: 10px;
+  --radius-md: 15px;
+  --radius-lg: 20px;
+
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  @keyframes shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+}
+
+@layer base {
+  html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    min-height: 100dvh;
+  }
+  :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: var(--color-primary); color: white; }
+}
+
+@utility skeleton {
+  background: linear-gradient(90deg, #3b3b3b 0%, #4b4b4b 40%, #3b3b3b 80%);
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+.sr-only-focusable:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

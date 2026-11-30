@@ -1,0 +1,35 @@
+import { Outlet, createRootRouteWithContext } from '@tanstack/react-router'
+import type { QueryClient } from '@tanstack/react-query'
+import { lazy, Suspense } from 'react'
+import { Header } from '@/components/layout/header'
+import { Footer } from '@/components/layout/footer'
+import { NotFound } from '@/components/route-states'
+import { Toaster } from '@/components/ui/toaster'
+
+const MockPanel = import.meta.env.VITE_ENABLE_MOCKS === 'true' ? lazy(() => import('@/components/mock-panel')) : null
+
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  component: RootLayout,
+  notFoundComponent: () => <NotFound />,
+})
+
+function RootLayout() {
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <a href="#conteudo" className="sr-only-focusable fixed left-4 top-4 z-[70] rounded-md bg-primary px-4 py-2 font-semibold">
+        Pular para o conteúdo
+      </a>
+      <Header />
+      <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
+        <Outlet />
+      </main>
+      <Footer />
+      <Toaster />
+      {MockPanel && (
+        <Suspense fallback={null}>
+          <MockPanel />
+        </Suspense>
+      )}
+    </div>
+  )
+}

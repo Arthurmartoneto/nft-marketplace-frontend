@@ -1,0 +1,80 @@
+import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
+import { useMutation } from '@tanstack/react-query'
+import { z } from 'zod'
+import { LoginInput } from '@/contracts'
+import { api } from '@/api/endpoints'
+import { AuthLayout } from '@/components/auth-layout'
+import { Button } from '@/components/ui/button'
+import { Field } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Alert } from '@/components/ui/misc'
+import { announce } from '@/lib/announcer'
+import { useZodForm } from '@/lib/form'
+import { safeRedirect } from '@/lib/redirect'
+import { sessionQuery, startSession } from '@/session/session'
+
+const Search = z.object({
+  redirect: z.string().optional().catch(undefined),
+  reason: z.enum(['expired', 'invalid', 'favorite', 'checkout', 'private']).optional().catch(undefined),
+})
+
+export const Route = createFileRoute('/login')({
+  validateSearch: Search,
+  beforeLoad: async ({ context, search }) => {
+    const s = await context.queryClient.ensureQueryData(sessionQuery)
+    if (s) throw redirect({ to: safeRedirect(search.redirect) })
+  },
+  component: LoginPage,
+})
+
+const REASON: Record<string, string> = {
+  expired: 'Sua sessão expirou. Entre de novo para continuar de onde parou.',
+  invalid: 'Sua sessão não é mais válida. Entre novamente.',
+  favorite: 'Entre para salvar seus favoritos.',
+  checkout: 'Entre para finalizar a compra. Seu carrinho será mantido.',
+  private: 'Entre para acessar esta página.',
+}
+
+function LoginPage() {
+  const search = Route.useSearch()
+  const navigate = useNavigate()
+  const form = useZodForm(LoginInput, { email: '', password: '' }, 'login')
+  const login = useMutation({ mutationFn: api.auth.login })
+
+  const onSubmit = form.submit(async (data) => {
+    const session = await login.mutateAsync(data)
+    await startSession(session)
+    announce(`Bem-vindo(a), ${session.user.name}.`, 'success')
+    await navigate({ to: safeRedirect(search.redirect) })
+  })
+
+  return (
+    <AuthLayout title="Entrar" subtitle="Acesse sua conta para comprar, favoritar e acompanhar pedidos.">
+      {search.reason && (
+        <Alert tone={search.reason === 'expired' || search.reason === 'invalid' ? 'warning' : 'info'} title={REASON[search.reason] ?? ''} className="mb-6" />
+      )}
+      <form onSubmit={onSubmit} noValidate className="space-y-5" aria-describedby={form.errors._form ? form.formErrorId : undefined}>
+        {form.errors._form && (
+          <p id={form.formErrorId} tabIndex={-1} role="alert" className="rounded-[var(--radius-sm)] bg-danger/15 p-3 text-sm text-danger">
+            {form.errors._form}
+          </p>
+        )}
+        <Field id={form.fieldId('email')} label="E-mail" error={form.errors.email}>
+          {(a) => <Input {...a} {...form.bind('email')} type="email" autoComplete="email" placeholder="voce@exemplo.com" />}
+        </Field>
+        <Field id={form.fieldId('password')} label="Senha" error={form.errors.password}>
+          {(a) => <Input {...a} {...form.bind('password')} type="password" autoComplete="current-password" placeholder="Sua senha" />}
+        </Field>
+        <Button type="submit" className="w-full" loading={login.isPending}>
+          Entrar
+        </Button>
+      </form>
+      <p className="mt-6 text-center text-sm text-muted">
+        Ainda não tem conta?{' '}
+        <Link to="/register" search={{ redirect: search.redirect }} className="font-semibold text-[#c9a3ff] hover:underline">
+          Criar conta
+        </Link>
+      </p>
+    </AuthLayout>
+  )
+}
