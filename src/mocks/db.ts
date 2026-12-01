@@ -6,7 +6,7 @@
 import type { Cart, NftDetail, Order, Quote, User, Wallet } from '@/contracts'
 import { seedNfts, seedUsers, seedWallets } from './seed'
 
-const STORAGE_KEY = 'nftm:db:v4'
+const STORAGE_KEY = 'nftm:db:v6'
 
 export interface UserRecord {
   user: User
@@ -103,7 +103,7 @@ async function seedState(): Promise<DbState> {
     users,
     sessions: {},
     nfts: Object.fromEntries(seedNfts().map((n) => [n.id, n])),
-    favorites: { 'user-ana': ['nft-002', 'nft-005'], 'user-bruno': [] },
+    favorites: { 'user-ana': ['nft-002', 'nft-005'], 'user-bruno': [], 'user-arthur': [] },
     carts: {},
     userCarts: {},
     quotes: {},

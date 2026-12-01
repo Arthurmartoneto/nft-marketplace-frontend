@@ -166,7 +166,18 @@ function WalletForm({ userId, role, wallet, onDone }: { userId: string; role: Wa
       </Field>
       <Field id={form.fieldId('address')} label="Endereço" error={form.errors.address} hint="0x seguido de 40 caracteres hexadecimais." className={requiredField}>
         {(a) => (
-          <Input {...a} {...form.bind('address')} spellCheck={false} autoComplete="off" placeholder="Endereço 0x da carteira" aria-required="true" className={accountInput} />
+          <div className="space-y-2">
+            <Input {...a} {...form.bind('address')} spellCheck={false} autoComplete="off" placeholder="Endereço 0x da carteira" aria-required="true" className={accountInput} />
+            {/* A carteira é simulada: quem não tem um endereço à mão gera um válido com um toque. */}
+            <Button
+              type="button"
+              variant="link"
+              className="min-h-11 text-sm lg:min-h-0"
+              onClick={() => form.set('address', '0x' + Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => b.toString(16).padStart(2, '0')).join(''))}
+            >
+              Gerar endereço de teste
+            </Button>
+          </div>
         )}
       </Field>
       <fieldset aria-describedby={form.errors.networks ? 'wallet-networks-error' : undefined}>

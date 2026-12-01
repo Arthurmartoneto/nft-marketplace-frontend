@@ -29,7 +29,7 @@ Base: `VITE_API_URL`. Autenticação: `Authorization: Bearer <token>`. Carrinho 
 
 | Método e rota | Auth | Corpo | Resposta | Erros principais |
 | --- | --- | --- | --- | --- |
-| `POST /auth/register` | — | `RegisterInput` | 201 `Session` | 422 campos, 409 `EMAIL_TAKEN`/`USERNAME_TAKEN` |
+| `POST /auth/register` | — | `RegisterInput` | 201 `Session` (a conta nasce com uma carteira principal simulada) | 422 campos, 409 `EMAIL_TAKEN`/`USERNAME_TAKEN` |
 | `POST /auth/login` | — | `LoginInput` | `Session` | 401 `INVALID_CREDENTIALS` |
 | `GET /auth/session` | sim | — | `Session` | 401 `SESSION_EXPIRED`/`SESSION_INVALID` |
 | `POST /auth/logout` | — | — | 204 | — |
@@ -121,7 +121,7 @@ Regras no cliente (`src/realtime/socket.ts`):
 ## Camada de mocks
 
 - `db.ts`: estado único (usuários, sessões, NFTs, favoritos, carrinhos, cotações, pedidos, idempotência, carteiras, conexões, inscrições na newsletter), persistido em `localStorage`. O reset restaura o seed inteiro.
-- `seed.ts`: 48 NFTs, 12 artistas, 1 a 3 edições por NFT, 3 redes, 2 usuários e 3 cupons, gerados por PRNG semeado (mulberry32): mesma semente, mesmos dados. As artes dos NFTs são as quatro do layout (`public/assets/nfts/ape-*.webp`); os avatares dos artistas são SVGs versionados.
+- `seed.ts`: 48 NFTs, 12 artistas, 1 a 3 edições por NFT, 3 redes, 3 usuários e 3 cupons, gerados por PRNG semeado (mulberry32): mesma semente, mesmos dados. As artes dos NFTs são as quatro do layout (`public/assets/nfts/ape-*.webp`); os avatares dos artistas são SVGs versionados.
 - `scenarios.ts`: cenários de rede e de negócio, com latência do PRNG semeado (reproduzível). Falhas "uma vez" e falhas forçadas são estado de execução (reiniciam a cada carga).
 - `browser.ts`: `window.__mock` muda o **estado do servidor** (preço, estoque, sessões, conexões, liquidação). Os testes usam esses controles, mas a UI só enxerga o efeito via REST e socket.io-client.
 

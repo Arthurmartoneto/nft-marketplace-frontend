@@ -48,10 +48,11 @@ Versionadas em `.env.development` e `.env.production` (não há segredos); `.env
 | --- | --- | --- | --- |
 | Ana Ribeiro | `ana@nftmarket.test` | `Senha123` | Carteiras principal e secundária cadastradas, 2 favoritos |
 | Bruno Costa | `bruno@nftmarket.test` | `Senha123` | Sem carteiras (bom para testar o cadastro) |
+| Arthur Calorio | `arthurcalorio@gmail.com` | `Senha123` | Carteira principal cadastrada |
 
 Senhas são guardadas com PBKDF2-SHA-256 + sal (Web Crypto), nunca em claro.
 
-"Esqueceu a senha?" não envia e-mail: o diálogo oferece as duas contas acima. Os botões de login social do Figma (Google e Facebook) não foram incluídos.
+"Esqueceu a senha?" não envia e-mail: o diálogo oferece as contas acima. Os botões de login social do Figma (Google e Facebook) não foram incluídos.
 
 Cupons: `BEMVINDO10` (10%), `JUNGLE20` (20%), `EXPIRADO15` (expirado). Qualquer outro código é inválido.
 

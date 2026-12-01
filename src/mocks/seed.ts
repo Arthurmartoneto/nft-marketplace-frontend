@@ -109,6 +109,7 @@ export interface SeedUser {
 export const seedUsers: SeedUser[] = [
   { id: 'user-ana', name: 'Ana Ribeiro', username: 'ana', email: 'ana@nftmarket.test', password: 'Senha123', bio: 'Colecionadora de arte generativa.' },
   { id: 'user-bruno', name: 'Bruno Costa', username: 'bruno', email: 'bruno@nftmarket.test', password: 'Senha123', bio: '' },
+  { id: 'user-arthur', name: 'Arthur Calorio', username: 'arthur', email: 'arthurcalorio@gmail.com', password: 'Senha123', bio: '' },
 ]
 
 export const seedWallets: Record<string, Wallet[]> = {
@@ -133,6 +134,17 @@ export const seedWallets: Record<string, Wallet[]> = {
     },
   ],
   'user-bruno': [],
+  'user-arthur': [
+    {
+      id: 'wallet-arthur-1',
+      role: 'primary',
+      label: 'Carteira de demonstração',
+      provider: 'metamask',
+      address: '0x52908400098527886E0F7030069857D2E4169EE7',
+      networks: ['ethereum', 'polygon', 'arbitrum'],
+      updatedAt: '2026-11-20T10:00:00.000Z',
+    },
+  ],
 }
 
 export interface CouponRecord extends Coupon {

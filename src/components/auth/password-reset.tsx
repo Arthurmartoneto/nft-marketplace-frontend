@@ -14,6 +14,7 @@ import { authInput } from './styles'
 const DEMO_ACCOUNTS = [
   { name: 'Ana Ribeiro', email: 'ana@nftmarket.test', password: 'Senha123' },
   { name: 'Bruno Costa', email: 'bruno@nftmarket.test', password: 'Senha123' },
+  { name: 'Arthur Calorio', email: 'arthurcalorio@gmail.com', password: 'Senha123' },
 ] as const
 
 export interface DemoCredentials {

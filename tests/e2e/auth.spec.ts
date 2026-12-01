@@ -26,6 +26,11 @@ test.describe('Sessão e conta', () => {
     await page.reload()
     await page.goto('/account/profile')
     await expect(page.getByLabel('E-mail')).toHaveValue('carla@nftmarket.test')
+
+    // Conta nova já vem com uma carteira principal simulada, pronta para o pagamento.
+    await page.goto('/account/wallets')
+    await expect(page.getByTestId('wallet-primary')).toContainText('Carteira de demonstração')
+    await expect(page.getByTestId('wallet-primary')).toContainText(/0x[a-f0-9]{40}/)
   })
 
   test('login inválido e retorno ao fluxo anterior', async ({ page, app }) => {

@@ -84,7 +84,11 @@ const auth = [
       passwordHash: await hashPassword(input.password, salt),
     }
     db().favorites[id] = []
-    db().wallets[id] = []
+    // Toda conta nova já nasce com uma carteira principal simulada: dá para comprar sem cadastrar endereço.
+    const address = '0x' + Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => b.toString(16).padStart(2, '0')).join('')
+    db().wallets[id] = [
+      { id: randomId('wallet'), role: 'primary', label: 'Carteira de demonstração', provider: 'metamask', address, networks: ['ethereum', 'polygon', 'arbitrum'], updatedAt: new Date().toISOString() },
+    ]
     return ok(openSession(id), { status: 201 })
   }),
 
@@ -92,7 +96,7 @@ const auth = [
     const input = await ctx.body(LoginInput)
     const rec = Object.values(db().users).find((u) => u.user.email.toLowerCase() === input.email.toLowerCase())
     if (!rec || (await hashPassword(input.password, rec.salt)) !== rec.passwordHash)
-      throw new DomainError(401, 'INVALID_CREDENTIALS', 'E-mail ou senha incorretos.')
+      throw new DomainError(401, 'INVALID_CREDENTIALS', 'E-mail ou senha incorretos. As contas ficam salvas neste navegador: se você criou a sua em outro aparelho, crie de novo aqui.')
     return ok(openSession(rec.user.id))
   }),
 
