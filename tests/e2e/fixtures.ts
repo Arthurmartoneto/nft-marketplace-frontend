@@ -60,9 +60,17 @@ export const test = base.extend<{ app: App }>({
         await expect(page.getByRole('heading', { name: 'Entrar', exact: true })).toBeHidden()
       },
       async logout() {
-        const menu = page.getByRole('button', { name: 'Abrir menu' })
-        if (await menu.isVisible()) await menu.click()
-        await page.getByRole('button', { name: 'Sair' }).filter({ visible: true }).click()
+        // Desktop: "Sair" fica no cabeçalho. Mobile: no menu da barra inferior (que não existe nas telas de compra).
+        const sair = page.getByRole('button', { name: 'Sair' }).filter({ visible: true })
+        if ((await sair.count()) === 0) {
+          const menu = page.getByRole('button', { name: 'Abrir menu' })
+          if (!(await menu.isVisible())) {
+            await page.goto('/')
+            await waitForMocks(page)
+          }
+          await menu.click()
+        }
+        await sair.first().click()
         await expect(page.getByText('Você saiu da sua conta.').first()).toBeAttached()
         await expect.poll(() => page.evaluate(() => localStorage.getItem('nftm:client:token'))).toBeNull()
       },

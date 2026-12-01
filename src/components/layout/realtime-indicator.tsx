@@ -14,7 +14,7 @@ const LABEL: Record<RealtimeStatus, string> = {
 export function RealtimeIndicator() {
   const status = useSyncExternalStore(realtime.subscribe, realtime.getStatus, realtime.getStatus)
   return (
-    <span className="flex items-center gap-2 px-2 text-xs text-muted" data-testid="realtime-status" data-status={status} title={LABEL[status]}>
+    <span className="flex items-center p-2 text-xs text-muted" data-testid="realtime-status" data-status={status} title={LABEL[status]}>
       <span
         aria-hidden
         className={cn(
@@ -22,7 +22,7 @@ export function RealtimeIndicator() {
           status === 'connected' ? 'bg-success' : status === 'offline' ? 'bg-danger' : 'animate-pulse bg-warning',
         )}
       />
-      <span className="xl:not-sr-only sr-only">{status === 'connected' ? 'Ao vivo' : LABEL[status]}</span>
+      <span className="sr-only">{status === 'connected' ? 'Ao vivo' : LABEL[status]}</span>
     </span>
   )
 }

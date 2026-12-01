@@ -32,7 +32,7 @@ test.describe('Favoritos', () => {
 })
 
 test.describe('Carrinho', () => {
-  test('quantidades, remoção, cupom e persistência após refresh e login @mobile', async ({ page, app }) => {
+  test('quantidades, remoção, cupom e persistência após refresh e login @mobile', async ({ page, app, isMobile }) => {
     await app.open('/')
     await app.addToCart('nft-002')
     await app.addToCart('nft-003')
@@ -76,6 +76,8 @@ test.describe('Carrinho', () => {
     await app.login('bruno', { from: '/cart' })
     await expect(page).toHaveURL(/\/cart/)
     await expect(page.getByTestId('cart-item')).toHaveCount(1)
+    // O contador fica no cabeçalho (desktop) ou na barra inferior do catálogo (mobile: o carrinho não tem barra).
+    if (isMobile) await page.goto('/')
     await expect(page.getByTestId('cart-count').filter({ visible: true })).toHaveText(/\d+/)
   })
 

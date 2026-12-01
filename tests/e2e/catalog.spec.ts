@@ -13,7 +13,7 @@ test.describe('Catálogo', () => {
 
     // Filtro reinicia a paginação e combina com a ordenação.
     if (isMobile) await page.getByRole('button', { name: 'Filtros' }).click()
-    await page.getByLabel('Rede').filter({ visible: true }).selectOption('ethereum')
+    await page.getByRole('button', { name: /^Ethereum/ }).filter({ visible: true }).click()
     if (isMobile) await page.keyboard.press('Escape')
     await expect(page).not.toHaveURL(/page=/)
     await expect(page).toHaveURL(/network=ethereum/)
@@ -60,7 +60,11 @@ test.describe('Catálogo', () => {
     await expect(chips).toHaveCount(1)
     await expect(page).toHaveURL(/category=.*music/)
     await expect(page).not.toHaveURL(/photography/)
-    await page.getByLabel('Preço máximo em ETH').fill('0.0001')
+    // Faixa de preço (slider) pelo teclado: PageDown desce 10 centésimos por vez até o máximo chegar a 0 ETH.
+    const maxThumb = page.getByLabel('Preço máximo em ETH')
+    await maxThumb.focus()
+    for (let i = 0; i < 40; i++) await page.keyboard.press('PageDown')
+    await expect(page.getByTestId('price-range')).toHaveText(/0,00 – 0,00 ETH/)
     await page.getByRole('button', { name: 'Aplicar preço' }).click()
     await expect(page.getByTestId('empty-state')).toBeVisible()
     await page.getByRole('button', { name: 'Limpar busca e filtros' }).click()

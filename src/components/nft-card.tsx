@@ -1,55 +1,45 @@
 import { Link } from '@tanstack/react-router'
-import { NETWORK_LABEL, type NftSummary } from '@/contracts'
+import type { NftSummary } from '@/contracts'
 import { formatEth } from '@/lib/eth'
 import { cn } from '@/lib/utils'
 import { Skeleton } from './ui/misc'
 
-export function NftCard({ nft, priority }: { nft: NftSummary; priority?: boolean }) {
+/** Card do catálogo: moldura escura com a arte arredondada, nome e preço em destaque (layout Kurio). */
+export function NftCard({ nft, priority, className }: { nft: NftSummary; priority?: boolean; className?: string }) {
   const soldOut = nft.available === 0
   return (
-    <article
-      className="group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] bg-surface transition-transform duration-200 focus-within:-translate-y-1 hover:-translate-y-1"
-      data-testid="nft-card"
-      data-nft-id={nft.id}
-    >
-      <div className="aspect-square overflow-hidden bg-surface-2">
+    <article className={cn('group relative flex h-full flex-col', className)} data-testid="nft-card" data-nft-id={nft.id}>
+      <div className="relative grid aspect-[258/300] place-items-center bg-surface p-1 transition-colors duration-200 group-focus-within:bg-surface-2 group-hover:bg-surface-2 max-lg:rounded-[24px]">
         <img
           src={nft.imageUrl}
           alt=""
-          width={400}
-          height={400}
+          width={500}
+          height={500}
           loading={priority ? 'eager' : 'lazy'}
           fetchPriority={priority ? 'high' : 'auto'}
           decoding="async"
-          className={cn('size-full object-cover transition-transform duration-300 group-hover:scale-105', soldOut && 'opacity-75')}
+          className={cn(
+            'aspect-square w-full rounded-[var(--radius-art)] object-cover transition-transform duration-300 group-hover:scale-[1.02] max-lg:rounded-[20px]',
+            soldOut && 'opacity-60',
+          )}
         />
       </div>
-      <div className="flex flex-1 flex-col gap-5 p-5">
-        <div className="space-y-2">
-          <h3 className="text-xl font-semibold leading-snug">
-            <Link to="/nft/$nftId" params={{ nftId: nft.id }} className="after:absolute after:inset-0 after:content-['']">
-              {nft.name}
-            </Link>
-          </h3>
-          <p className="flex items-center gap-3 font-mono text-sm">
-            <img src={nft.artist.avatarUrl} alt="" width={24} height={24} className="size-6 rounded-full" loading="lazy" />
-            {nft.artist.name}
-          </p>
-        </div>
-        <dl className="mt-auto flex items-end justify-between gap-3 font-mono">
-          <div>
-            <dt className="text-xs text-muted">Preço</dt>
-            <dd className="whitespace-nowrap text-base" data-testid="card-price">
-              {formatEth(nft.floorPriceEth)}
-            </dd>
-          </div>
-          <div className="text-right">
-            <dt className="text-xs text-muted">{NETWORK_LABEL[nft.network]}</dt>
-            <dd className={cn('whitespace-nowrap text-sm', soldOut && 'text-danger')} data-testid="card-available">
-              {soldOut ? 'Esgotado' : `${nft.available} disponíve${nft.available === 1 ? 'l' : 'is'}`}
-            </dd>
-          </div>
-        </dl>
+      <div className="flex flex-1 flex-col gap-2 pt-3 max-lg:px-2">
+        <h3 className="text-base leading-5">
+          <Link to="/nft/$nftId" params={{ nftId: nft.id }} className="after:absolute after:inset-0 after:content-['']">
+            {nft.name}
+          </Link>
+        </h3>
+        <p className="flex flex-wrap items-baseline gap-x-3 font-bold text-accent">
+          <span className="whitespace-nowrap" data-testid="card-price">
+            {formatEth(nft.floorPriceEth)}
+          </span>
+          {soldOut && (
+            <span className="text-sm font-normal text-danger" data-testid="card-available">
+              Esgotado
+            </span>
+          )}
+        </p>
       </div>
     </article>
   )
@@ -58,15 +48,11 @@ export function NftCard({ nft, priority }: { nft: NftSummary; priority?: boolean
 /** Mesmas dimensões do card para não deslocar o layout (CLS). */
 export function NftCardSkeleton() {
   return (
-    <div className="flex flex-col overflow-hidden rounded-[var(--radius-lg)] bg-surface" data-testid="nft-card-skeleton">
-      <Skeleton className="aspect-square rounded-none" />
-      <div className="flex flex-col gap-5 p-5">
-        <Skeleton className="h-7 w-3/4" />
-        <Skeleton className="h-6 w-1/2" />
-        <div className="flex justify-between gap-3">
-          <Skeleton className="h-10 w-24" />
-          <Skeleton className="h-10 w-24" />
-        </div>
+    <div className="flex flex-col" data-testid="nft-card-skeleton">
+      <Skeleton className="aspect-[258/300] rounded-none max-lg:rounded-[24px]" />
+      <div className="flex flex-col gap-2 pt-3">
+        <Skeleton className="h-5 w-3/4" />
+        <Skeleton className="h-6 w-1/3" />
       </div>
     </div>
   )

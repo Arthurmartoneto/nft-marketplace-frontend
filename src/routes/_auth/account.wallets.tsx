@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import * as z from 'zod/mini'
 import { NETWORK_LABEL, Network, WALLET_PROVIDER_LABEL, WalletInput, WalletProvider, type Wallet, type WalletRole } from '@/contracts'
 import { api } from '@/api/endpoints'
 import { keys, q } from '@/api/queries'
-import { AccountNav } from '@/components/account-nav'
+import { AccountShell } from '@/components/account-nav'
+import { accountButton, accountInput, formError, requiredField, sectionTitle } from '@/components/account/styles'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Field } from '@/components/ui/field'
@@ -14,6 +14,7 @@ import { Input, NativeSelect } from '@/components/ui/input'
 import { Alert, Badge, Checkbox, Skeleton } from '@/components/ui/misc'
 import { announce } from '@/lib/announcer'
 import { useZodForm } from '@/lib/form'
+import { cn } from '@/lib/utils'
 import { useSession } from '@/session/session'
 
 export const Route = createFileRoute('/_auth/account/wallets')({
@@ -22,6 +23,12 @@ export const Route = createFileRoute('/_auth/account/wallets')({
 })
 
 const ROLE_LABEL: Record<WalletRole, string> = { primary: 'Carteira principal', secondary: 'Carteira secundária' }
+
+/** Dados da carteira salva, exibidos na linguagem dos campos do Figma (somente leitura). */
+const readLabel = 'mb-2 text-[15px] tracking-wide'
+const readBox = 'flex min-h-12 items-center rounded-xl border border-border px-4 text-[15px] lg:min-h-10 lg:rounded-[var(--radius-sm)] lg:px-3 lg:text-sm'
+/** O select mantém o próprio padding à direita (seta): só ajusta altura, raio e recuo esquerdo. */
+const selectCls = 'h-12 rounded-xl pl-4 text-[15px] lg:h-10 lg:rounded-[var(--radius-sm)] lg:pl-3 lg:text-sm'
 
 function WalletsPage() {
   const { user } = useSession()
@@ -36,65 +43,64 @@ function WalletsPage() {
 
   if (!user) return null
   return (
-    <div className="mx-auto max-w-4xl px-5 py-10">
-      <h1 className="mb-6 text-4xl font-semibold">Minha conta</h1>
-      <AccountNav />
+    <AccountShell title="Carteiras">
       {returnTo && wallets.data?.items.length ? (
         <Alert tone="success" title="Carteira pronta" className="mb-6" action={<Button size="sm" asChild><Link to="/checkout">Voltar ao pagamento</Link></Button>} />
       ) : null}
       {wallets.isPending ? (
-        <div className="grid gap-5 sm:grid-cols-2" aria-busy="true" aria-label="Carregando carteiras">
-          <Skeleton className="h-48 rounded-[var(--radius-lg)]" />
-          <Skeleton className="h-48 rounded-[var(--radius-lg)]" />
+        <div className="space-y-10" aria-busy="true" aria-label="Carregando carteiras">
+          <Skeleton className="h-48" />
+          <Skeleton className="h-24" />
         </div>
       ) : wallets.isError ? (
         <Alert tone="error" live title="Não foi possível carregar as carteiras" action={<Button size="sm" onClick={() => wallets.refetch()}>Tentar de novo</Button>}>
           {wallets.error.message}
         </Alert>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="space-y-10">
           {(['primary', 'secondary'] as const).map((role) => {
             const w = wallets.data.items.find((x) => x.role === role) ?? null
             return (
-              <section key={role} aria-labelledby={`wallet-${role}`} className="flex flex-col gap-4 rounded-[var(--radius-lg)] bg-surface p-6" data-testid={`wallet-${role}`}>
-                <h2 id={`wallet-${role}`} className="text-xl font-semibold">
-                  {ROLE_LABEL[role]}
-                </h2>
+              <section key={role} aria-labelledby={`wallet-${role}`} data-testid={`wallet-${role}`}>
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <h2 id={`wallet-${role}`} className={sectionTitle}>
+                      {ROLE_LABEL[role]}
+                    </h2>
+                    {role === 'primary' && (
+                      <p className="mt-1 text-[13px] tracking-wide text-muted">Estas carteiras ficam disponíveis no pagamento e para receber NFTs comprados.</p>
+                    )}
+                  </div>
+                  <Button variant="link" className="-my-2.5 min-h-11 shrink-0 text-base tracking-wide" onClick={(e) => edit(e, role, w)}>
+                    {w ? 'Editar' : 'Cadastrar'}
+                    <span className="sr-only"> {ROLE_LABEL[role].toLowerCase()}</span>
+                  </Button>
+                </div>
                 {w ? (
-                  <>
-                    <dl className="space-y-2 text-sm">
-                      <div>
-                        <dt className="text-muted">Nome</dt>
-                        <dd className="font-semibold">{w.label}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-muted">Provedor</dt>
-                        <dd>{WALLET_PROVIDER_LABEL[w.provider]}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-muted">Endereço</dt>
-                        <dd className="break-all font-mono">{w.address}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-muted">Redes</dt>
-                        <dd className="mt-1 flex flex-wrap gap-2">
-                          {w.networks.map((n) => (
-                            <Badge key={n}>{NETWORK_LABEL[n]}</Badge>
-                          ))}
-                        </dd>
-                      </div>
-                    </dl>
-                    <Button variant="outline" className="mt-auto" onClick={(e) => edit(e, role, w)}>
-                      <Pencil aria-hidden /> Editar
-                    </Button>
-                  </>
+                  <dl className="mt-5 grid gap-x-7 gap-y-5 lg:grid-cols-2">
+                    <div>
+                      <dt className={readLabel}>Nome da carteira</dt>
+                      <dd className={readBox}>{w.label}</dd>
+                    </div>
+                    <div>
+                      <dt className={readLabel}>Tipo de carteira</dt>
+                      <dd className={readBox}>{WALLET_PROVIDER_LABEL[w.provider]}</dd>
+                    </div>
+                    <div>
+                      <dt className={readLabel}>Endereço da carteira</dt>
+                      <dd className={cn(readBox, 'break-all py-2')}>{w.address}</dd>
+                    </div>
+                    <div>
+                      <dt className={readLabel}>Redes</dt>
+                      <dd className="flex min-h-12 flex-wrap items-center gap-2 lg:min-h-10">
+                        {w.networks.map((n) => (
+                          <Badge key={n}>{NETWORK_LABEL[n]}</Badge>
+                        ))}
+                      </dd>
+                    </div>
+                  </dl>
                 ) : (
-                  <>
-                    <p className="text-muted">Nenhuma carteira cadastrada.</p>
-                    <Button className="mt-auto" onClick={(e) => edit(e, role, null)}>
-                      <Plus aria-hidden /> Cadastrar
-                    </Button>
-                  </>
+                  <p className="mt-3 text-sm tracking-wide text-muted">Nenhuma carteira cadastrada.</p>
                 )}
               </section>
             )
@@ -103,12 +109,16 @@ function WalletsPage() {
       )}
       <Dialog open={open} onOpenChange={setOpen}>
         {editing && (
-          <DialogContent title={`${editing.wallet ? 'Editar' : 'Cadastrar'} ${ROLE_LABEL[editing.role].toLowerCase()}`} returnFocusTo={editing.trigger}>
+          <DialogContent
+            title={`${editing.wallet ? 'Editar' : 'Cadastrar'} ${ROLE_LABEL[editing.role].toLowerCase()}`}
+            returnFocusTo={editing.trigger}
+            className="border-b-[10px] border-primary"
+          >
             <WalletForm userId={user.id} role={editing.role} wallet={editing.wallet} onDone={() => setOpen(false)} key={`${editing.role}-${editing.wallet?.id ?? 'new'}-${String(open)}`} />
           </DialogContent>
         )}
       </Dialog>
-    </div>
+    </AccountShell>
   )
 }
 
@@ -136,16 +146,16 @@ function WalletForm({ userId, role, wallet, onDone }: { userId: string; role: Wa
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">
       {form.errors._form && (
-        <p id={form.formErrorId} tabIndex={-1} role="alert" className="rounded-[var(--radius-sm)] bg-danger/15 p-3 text-sm text-danger">
+        <p id={form.formErrorId} tabIndex={-1} role="alert" className={formError}>
           {form.errors._form}
         </p>
       )}
-      <Field id={form.fieldId('label')} label="Nome da carteira" error={form.errors.label}>
-        {(a) => <Input {...a} {...form.bind('label')} placeholder="Ex.: Carteira principal" />}
+      <Field id={form.fieldId('label')} label="Nome da carteira" error={form.errors.label} className={requiredField}>
+        {(a) => <Input {...a} {...form.bind('label')} placeholder="Ex.: Carteira principal" aria-required="true" className={accountInput} />}
       </Field>
-      <Field id={form.fieldId('provider')} label="Provedor" error={form.errors.provider}>
+      <Field id={form.fieldId('provider')} label="Tipo de carteira" error={form.errors.provider} className={requiredField}>
         {(a) => (
-          <NativeSelect {...a} value={form.values.provider} onChange={(e) => form.set('provider', e.target.value as WalletProvider)}>
+          <NativeSelect {...a} value={form.values.provider} aria-required="true" className={selectCls} onChange={(e) => form.set('provider', e.target.value as WalletProvider)}>
             {WalletProvider.options.map((p) => (
               <option key={p} value={p}>
                 {WALLET_PROVIDER_LABEL[p]}
@@ -154,14 +164,21 @@ function WalletForm({ userId, role, wallet, onDone }: { userId: string; role: Wa
           </NativeSelect>
         )}
       </Field>
-      <Field id={form.fieldId('address')} label="Endereço" error={form.errors.address} hint="0x seguido de 40 caracteres hexadecimais.">
-        {(a) => <Input {...a} {...form.bind('address')} className="font-mono text-sm" spellCheck={false} autoComplete="off" placeholder="0x…" />}
+      <Field id={form.fieldId('address')} label="Endereço" error={form.errors.address} hint="0x seguido de 40 caracteres hexadecimais." className={requiredField}>
+        {(a) => (
+          <Input {...a} {...form.bind('address')} spellCheck={false} autoComplete="off" placeholder="Endereço 0x da carteira" aria-required="true" className={accountInput} />
+        )}
       </Field>
       <fieldset aria-describedby={form.errors.networks ? 'wallet-networks-error' : undefined}>
-        <legend className="mb-3 text-sm font-semibold">Redes habilitadas</legend>
-        <div className="flex flex-wrap gap-5">
+        <legend className="mb-1 text-[15px] tracking-wide">
+          Redes habilitadas
+          <span className="ml-1 text-accent" aria-hidden>
+            *
+          </span>
+        </legend>
+        <div className="flex flex-wrap gap-x-5">
           {Network.options.map((n) => (
-            <div key={n} className="flex items-center gap-2">
+            <div key={n} className="flex min-h-11 items-center gap-2">
               <Checkbox
                 id={`wallet-net-${n}`}
                 checked={networks.includes(n)}
@@ -179,12 +196,12 @@ function WalletForm({ userId, role, wallet, onDone }: { userId: string; role: Wa
           </p>
         )}
       </fieldset>
-      <div className="flex justify-end gap-3">
-        <Button type="button" variant="ghost" onClick={onDone}>
+      <div className="flex flex-col-reverse gap-3 pt-1 lg:flex-row lg:justify-end">
+        <Button type="button" variant="ghost" className="h-12 rounded-xl lg:h-10 lg:rounded-[var(--radius-md)]" onClick={onDone}>
           Cancelar
         </Button>
-        <Button type="submit" loading={save.isPending}>
-          Salvar
+        <Button type="submit" className={accountButton} loading={save.isPending}>
+          Salvar carteira
         </Button>
       </div>
     </form>

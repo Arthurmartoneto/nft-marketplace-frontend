@@ -1,9 +1,13 @@
-import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useMutation } from '@tanstack/react-query'
 import * as z from 'zod/mini'
 import { LoginInput } from '@/contracts'
 import { api } from '@/api/endpoints'
 import { AuthLayout } from '@/components/auth-layout'
+import { PasswordInput } from '@/components/auth/password-input'
+import { ForgotPassword, SocialLogin } from '@/components/auth/social-login'
+import { authField, authInput, authSubmit } from '@/components/auth/styles'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -49,32 +53,28 @@ function LoginPage() {
   })
 
   return (
-    <AuthLayout title="Entrar" subtitle="Acesse sua conta para comprar, favoritar e acompanhar pedidos.">
+    <AuthLayout mode="login" title="Entrar" helper="Entre para gerenciar sua carteira, coleção e perfil de criador." redirect={search.redirect}>
       {search.reason && (
-        <Alert tone={search.reason === 'expired' || search.reason === 'invalid' ? 'warning' : 'info'} title={REASON[search.reason] ?? ''} className="mb-6" />
+        <Alert tone={search.reason === 'expired' || search.reason === 'invalid' ? 'warning' : 'info'} title={REASON[search.reason] ?? ''} className="mb-5 text-sm" />
       )}
-      <form onSubmit={onSubmit} noValidate className="space-y-5" aria-describedby={form.errors._form ? form.formErrorId : undefined}>
+      <form onSubmit={onSubmit} noValidate className="space-y-3" aria-describedby={form.errors._form ? form.formErrorId : undefined}>
         {form.errors._form && (
           <p id={form.formErrorId} tabIndex={-1} role="alert" className="rounded-[var(--radius-sm)] bg-danger/15 p-3 text-sm text-danger">
             {form.errors._form}
           </p>
         )}
-        <Field id={form.fieldId('email')} label="E-mail" error={form.errors.email}>
-          {(a) => <Input {...a} {...form.bind('email')} type="email" autoComplete="email" placeholder="voce@exemplo.com" />}
+        <Field id={form.fieldId('email')} label="E-mail" error={form.errors.email} className={authField}>
+          {(a) => <Input {...a} {...form.bind('email')} type="email" autoComplete="email" placeholder="contato@email.com" className={authInput} />}
         </Field>
-        <Field id={form.fieldId('password')} label="Senha" error={form.errors.password}>
-          {(a) => <Input {...a} {...form.bind('password')} type="password" autoComplete="current-password" placeholder="Sua senha" />}
+        <Field id={form.fieldId('password')} label="Senha" error={form.errors.password} className={authField}>
+          {(a) => <PasswordInput {...a} {...form.bind('password')} autoComplete="current-password" placeholder="Senha" className={authInput} />}
         </Field>
-        <Button type="submit" className="w-full" loading={login.isPending}>
+        <ForgotPassword />
+        <Button type="submit" className={cn(authSubmit, 'mt-5 lg:mt-4')} loading={login.isPending}>
           Entrar
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm text-muted">
-        Ainda não tem conta?{' '}
-        <Link to="/register" search={{ redirect: search.redirect }} className="font-semibold text-accent hover:underline">
-          Criar conta
-        </Link>
-      </p>
+      <SocialLogin />
     </AuthLayout>
   )
 }

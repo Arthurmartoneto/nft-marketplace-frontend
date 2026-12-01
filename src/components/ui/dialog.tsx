@@ -32,9 +32,9 @@ export function DialogContent({
         : 'left-1/2 top-1/2 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-lg)]'
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-40 bg-black/70" />
+      <D.Overlay className="fixed inset-0 z-40 bg-background/80" />
       <D.Content
-        className={cn('fixed z-50 flex flex-col overflow-y-auto bg-surface p-6 shadow-2xl', pos, className)}
+        className={cn('fixed z-50 flex flex-col overflow-y-auto border-line bg-surface p-6 shadow-2xl', pos, className)}
         onCloseAutoFocus={(e) => {
           if (!returnFocusTo) return
           e.preventDefault()
@@ -43,10 +43,10 @@ export function DialogContent({
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
-            <D.Title className="text-xl font-semibold">{title}</D.Title>
+            <D.Title className="text-lg font-bold">{title}</D.Title>
             <D.Description className={description ? 'mt-1 text-sm text-muted' : 'sr-only'}>{description ?? title}</D.Description>
           </div>
-          <D.Close className="rounded-full p-2 hover:bg-surface-2" aria-label="Fechar">
+          <D.Close className="grid size-10 place-items-center rounded-full text-accent hover:bg-surface-2" aria-label="Fechar">
             <X className="size-5" aria-hidden />
           </D.Close>
         </div>

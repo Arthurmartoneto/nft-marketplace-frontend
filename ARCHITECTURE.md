@@ -33,7 +33,7 @@ Base: `VITE_API_URL`. Autenticação: `Authorization: Bearer <token>`. Carrinho 
 | `POST /auth/login` | — | `LoginInput` | `Session` | 401 `INVALID_CREDENTIALS` |
 | `GET /auth/session` | sim | — | `Session` | 401 `SESSION_EXPIRED`/`SESSION_INVALID` |
 | `POST /auth/logout` | — | — | 204 | — |
-| `GET /nfts?q&category*&network&minPrice&maxPrice&available&sort&page` | — | — | `CatalogPage` (12/pág.) | 422 parâmetros, 503 transitório |
+| `GET /nfts?q&category*&network&minPrice&maxPrice&available&sort&page` | — | — | `CatalogPage` (12/pág., com `facets`: contagens por coleção e rede e preço máximo) | 422 parâmetros, 503 transitório |
 | `GET /nfts/featured` | — | — | `{ items: NftSummary[] }` | 503 |
 | `GET /nfts/:id` | — | — | `NftDetail` | 404 `NOT_FOUND` |
 | `GET /me/favorites` · `PUT`/`DELETE /me/favorites/:nftId` | sim | — | `Favorites` | 401, 403, 404 |
@@ -116,7 +116,7 @@ Regras no cliente (`src/realtime/socket.ts`):
 ## Camada de mocks
 
 - `db.ts`: estado único (usuários, sessões, NFTs, favoritos, carrinhos, cotações, pedidos, idempotência, carteiras, conexões), persistido em `localStorage`. O reset restaura o seed inteiro.
-- `seed.ts`: 48 NFTs, 12 artistas, 1 a 3 edições por NFT, 3 redes, 2 usuários e 3 cupons, gerados por PRNG semeado (mulberry32): mesma semente, mesmos dados. As artes são SVGs gerados pela mesma semente (`scripts/generate-assets.mjs`) e versionados em `public/assets`.
+- `seed.ts`: 48 NFTs, 12 artistas, 1 a 3 edições por NFT, 3 redes, 2 usuários e 3 cupons, gerados por PRNG semeado (mulberry32): mesma semente, mesmos dados. As artes dos NFTs são as quatro do layout (`public/assets/nfts/ape-*.webp`); os avatares dos artistas são SVGs versionados.
 - `scenarios.ts`: cenários de rede e de negócio, com latência do PRNG semeado (reproduzível). Falhas "uma vez" e falhas forçadas são estado de execução (reiniciam a cada carga).
 - `browser.ts`: `window.__mock` muda o **estado do servidor** (preço, estoque, sessões, conexões, liquidação). Os testes usam esses controles, mas a UI só enxerga o efeito via REST e socket.io-client.
 
@@ -142,18 +142,49 @@ Regras no cliente (`src/realtime/socket.ts`):
 
 ## Fidelidade visual e desvios do layout
 
-- **O arquivo do Figma não foi acessado nesta implementação** (o ambiente não tinha acesso ao Figma). A identidade segue o padrão do template de NFT Marketplace referenciado: fundo `#2B2B2B`, superfícies `#3B3B3B`, roxo `#A259FF`, Work Sans para texto e Space Mono para dados, raios de 20 px. Os tokens estão centralizados em `src/index.css` (`@theme`) para ajuste fino contra o Figma.
-- **Ajustes de contraste (AA)**: o botão primário usa `#9645F5` (branco sobre `#A259FF` dá 3,9:1; sobre `#9645F5`, 4,7:1). O texto secundário `#858584` foi clareado para `#B8B8B7` (≥ 4,8:1 nas três superfícies) e o vermelho de erro para `#FF9B9B`.
-- **Assets substituídos**: as artes dos NFTs, o hero e os avatares são SVGs generativos determinísticos (`scripts/generate-assets.mjs`), versionados e servidos localmente. As fontes são servidas de `public/fonts` (Work Sans 400/600, Space Mono 400/700), sem dependência de rede.
-- **Hero da página inicial**: arte estática do layout. Os destaques vêm da API numa faixa logo abaixo. Isso mantém o elemento de LCP independente da camada de dados (veja Performance).
-- **Decisões de UX**:
-  - Filtros ativos aparecem como chips removíveis acima dos resultados, e o botão "Filtros" (mobile) mostra a contagem: o estado da URL fica visível mesmo com o painel fechado.
-  - Campos de formulário são brancos (login, cadastro, pagamento); os controles do catálogo (rede, preço, ordenação) usam a variante escura para não competir com as obras. O `<select>` continua nativo (teclado e leitores de tela), só com a aparência ajustada.
-  - Valores em ETH nunca quebram linha e usam algarismos tabulares (Space Mono), para comparar preços e totais na vertical.
-  - No mobile, as ações de compra do detalhe ocupam a largura toda, com 48 px de altura; o CTA do hero também.
-  - Botões têm transição e feedback de pressionado; cards elevam no hover e no foco por teclado. Tudo respeita `prefers-reduced-motion`.
-  - Obras esgotadas ficam com a imagem atenuada, além do texto "Esgotado" (a cor não é o único indicador).
-- **Fora do escopo** (rankings, atividade, ofertas, suporte, newsletter): aparecem como indisponíveis, sem simular sucesso.
+A interface segue o Figma do desafio (página "Marketplace de NFTs", marca **Kurio**): 9 frames desktop (1440 px) e 6 mobile (414 px). O corte entre as duas composições é o `lg` do Tailwind (1024 px).
+
+**Tokens** (variáveis do Figma, centralizadas em `src/index.css` › `@theme`):
+
+| Figma | Valor | Classe |
+| --- | --- | --- |
+| `color/ink` | `#140D0A` | `bg-background` |
+| `color/surface-card` | `#241612` | `bg-surface` |
+| `color/surface-dark` | `#38220F` | `bg-surface-2` |
+| `color/foreground` | `#F5F1EB` | `text-foreground` |
+| `color/text-secondary` | `#CFB28C` | `text-muted` |
+| `color/secondary` | `#B39463` | `text-secondary` |
+| `color/text-accent` | `#E89B55` | `text-accent` |
+| `color/primary` | `#D28A4C` | `bg-primary` (texto `#140D0A`) |
+| `color/border-soft` / `color/border` | `#55321F` / `#3F2319` | `border-border` / `border-line` |
+| `font/family` | Roboto Mono 400/500/700 | fonte única, servida de `public/fonts` |
+
+**Composição**
+
+- **Desktop**: cabeçalho com navegação central e sublinhado no item ativo, hero, filtros na lateral (coleções e redes com contagem, faixa de preço deslizante), abas, grade de 3 colunas, paginação numerada, promoções, "Diário da Cunhagem" e rodapé completo.
+- **Mobile**: sem cabeçalho nem rodapé, como nos frames. Busca e botão de filtros no topo, grade de 2 colunas desencontradas e barra de navegação inferior. Telas de compra têm botão de voltar e barra de ação fixa.
+- **Login e cadastro** são um modal sobre a página inicial no Figma. Aqui continuam sendo rotas (`/login`, `/register`), porque o retorno ao fluxo anterior e a expiração de sessão dependem da URL; a página renderiza o mesmo cartão, centralizado.
+
+**Desvios, e por quê**
+
+- **Artes dos NFTs**: recortadas dos renders dos frames a 250 px (o plano gratuito do Figma limitou o acesso aos arquivos originais) e ampliadas para 500 px. No hero (450 px) e no detalhe (404 px) ficam menos nítidas que no Figma. Trocar os quatro arquivos em `public/assets/nfts/ape-*.webp` pelos originais resolve.
+- **Dados do Figma que não existem no contrato**: avaliações com estrelas, compartilhamento, preço riscado, Nome ENS, código de indicação, "Nome do perfil", confirmação de senha e remoção de avatar. Não foram inventados campos nem números: onde o layout mostra a nota, aparece o total real de curtidas; a aba de avaliações e os botões sociais existem, mas desabilitados.
+- **Coleções e redes**: os rótulos seguem o Figma onde há categoria equivalente. "Assinaturas" não tem categoria no contrato e "Solana" foi mantida como Arbitrum (as carteiras simuladas são EVM). As contagens vêm da API (`facets` em `GET /nfts`), não são fixas.
+- **Busca no desktop**: o Figma só tem o ícone de lupa no cabeçalho. O enunciado exige busca na URL, então há um campo acima da grade; a lupa leva o foco até ele.
+- **Abas do catálogo**: "Novos lançamentos" e "Em alta" aplicam a ordenação correspondente (`sort=recent` e `sort=popular`); não são coleções separadas.
+- **Pagamento**: o Figma mostra um formulário único. O fluxo em etapas (dados → carteira e rede → revisão) foi mantido, porque o enunciado pede revisão antes do envio e nova confirmação quando preço ou estoque mudam.
+- **Carteiras**: o formulário abre em diálogo (foco preso e devolvido ao gatilho), não embutido na página como no Figma.
+- **Ícones**: lucide-react, os mais próximos dos glifos do Figma. Os ícones de redes sociais e de login social são marcas neutras, não os logotipos.
+- **Contraste**: todos os textos usam `#F5F1EB`, `#CFB28C`, `#B39463` ou `#E89B55` sobre os fundos escuros (≥ 6:1). As cores de borda do Figma não são usadas em texto.
+
+**Decisões de UX**
+
+- Filtros ativos aparecem como chips removíveis acima dos resultados, e o botão de filtros (mobile) mostra a contagem: o estado da URL fica visível com o painel fechado.
+- A faixa de preço é um controle de dois marcadores operável por teclado (setas, Home/End); o valor só vai para a URL ao aplicar.
+- Valores em ETH nunca quebram linha e usam algarismos tabulares.
+- Obras esgotadas ficam com a imagem atenuada, além do texto "Esgotado" (a cor não é o único indicador).
+- Botões têm transição e feedback de pressionado; tudo respeita `prefers-reduced-motion`.
+- **Fora do escopo** (Criadores, Aprenda, artigos, central de ajuda, redes sociais, newsletter, login social, recuperação de senha, lista de interesse, atividade, ofertas, downloads): aparecem como no layout, mas desabilitados ou com aviso de indisponibilidade, sem simular sucesso.
 
 ## Performance
 
@@ -169,9 +200,10 @@ Otimizações aplicadas (valem para todo usuário, não só para a auditoria):
 | Menu móvel (Radix Dialog) sob demanda | −10 KB gzip no bundle inicial |
 | socket.io-client e painel de cenários depois da 1ª pintura | fora do caminho crítico |
 | Code splitting por rota; fontes locais com `preload` e `font-display: swap` | — |
-| Hero estático com `preload` | LCP mobile da página inicial 3,9 s → ~0,8 s |
+| Hero estático (arte do layout) com `preload` | No desktop, o LCP da página inicial não depende da API (~0,7 s) |
+| `main` com altura mínima de uma tela | O rodapé nasce abaixo da dobra: CLS 0,12 → 0 no detalhe desktop |
 
-**Abaixo da meta: detalhe do NFT, mobile (≈ 88).** No detalhe, o elemento de LCP é a imagem da obra, que é **dado da API**. Num carregamento a frio (Lighthouse limpa o storage), a primeira resposta REST só existe depois de: baixar o bundle principal → baixar e avaliar a camada de mocks → registrar e ativar o Service Worker do MSW → responder `GET /nfts/:id` → baixar a imagem. Com 4G lento e CPU 4× simulados, o Lighthouse estima ~3,8 s para essa cadeia serial, enquanto o LCP **observado** é ~0,5 s. Num backend real, a cadeia perde as etapas do MSW. Alternativas descartadas por contornarem o contrato ou simplificarem a página só para pontuar: pré-renderizar o detalhe, deduzir a URL da imagem pelo id, ou trocar a obra por um placeholder estático. Desktop fica ≥ 99 nas duas páginas; Accessibility, Best Practices e SEO ficam em 100 em todos os perfis.
+**Abaixo da meta: página inicial, mobile (88); o detalhe mobile fica no limite (90).** Nas duas, o elemento de LCP no mobile é uma imagem que é **dado da API**: a obra, no detalhe; o primeiro card do catálogo, no início (no frame mobile do Figma o card, com ~155 px, é maior que a arte do hero, com ~120 px, então o hero estático não é o maior elemento). Num carregamento a frio (Lighthouse limpa o storage), a primeira resposta REST só existe depois de: baixar o bundle principal → baixar e avaliar a camada de mocks → registrar e ativar o Service Worker do MSW → responder `GET /nfts` ou `GET /nfts/:id` → baixar a imagem. Com 4G lento e CPU 4× simulados, o Lighthouse estima ~3,8 s para essa cadeia serial, enquanto o LCP **observado** na mesma medição é ~0,4 s. Num backend real, a cadeia perde as etapas do MSW. Alternativas descartadas por contornarem o contrato, fugirem do layout ou simplificarem a página só para pontuar: pré-renderizar o catálogo, embutir os primeiros itens no HTML, aumentar a arte do hero além do Figma, ou trocar as obras por placeholders estáticos. Desktop fica ≥ 99 nas duas páginas; Accessibility, Best Practices e SEO ficam em 100 em todos os perfis; CLS é 0 em todos.
 
 ## Limitações conhecidas
 

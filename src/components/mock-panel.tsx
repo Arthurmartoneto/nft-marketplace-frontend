@@ -28,7 +28,7 @@ export default function MockPanel() {
       <DialogTrigger asChild>
         <button
           type="button"
-          className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-full border border-primary/60 bg-background/95 px-4 py-2 text-sm font-semibold shadow-lg hover:bg-surface"
+          className="fixed left-0 top-1/2 z-50 flex items-center gap-2 rounded-r-full border border-l-0 border-primary/60 bg-background/95 px-3 py-2 text-xs font-bold shadow-lg hover:bg-surface lg:bottom-4 lg:left-4 lg:top-auto lg:rounded-full lg:border-l lg:px-4 lg:text-sm"
           data-testid="mock-panel-trigger"
         >
           <FlaskConical className="size-4" aria-hidden />

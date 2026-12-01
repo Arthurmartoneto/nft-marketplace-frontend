@@ -9,6 +9,14 @@ import { between, mulberry32, pick } from './prng'
 export const SEED = 20261130
 const NFT_COUNT = 48
 
+/** Obras do layout (Kurio Apes): quatro artes, cada uma com suas séries. */
+const APES = [
+  { art: 'emerald', series: ['Emerald Ape', 'Neon Vessel', 'Jade Regent'] },
+  { art: 'sage', series: ['Sage Nomad', 'Cosmic Bloom', 'Violet Nomad'] },
+  { art: 'ivory', series: ['Ivory Baron', 'Midnight Envoy', 'Onyx Scholar'] },
+  { art: 'golden', series: ['Golden Beat', 'Golden Frequency', 'Golden Signal'] },
+] as const
+
 const ADJ = ['Neon', 'Quiet', 'Lunar', 'Feral', 'Glass', 'Velvet', 'Solar', 'Hidden', 'Electric', 'Distant', 'Fractal', 'Golden']
 const NOUN = ['Jungle', 'Bloom', 'Signal', 'Orbit', 'Tide', 'Echo', 'Canopy', 'Pulse', 'Mirage', 'Totem', 'Drift', 'Garden']
 const ARTISTS = ['Keepitreal', 'Animakid', 'MoonDancer', 'Ghiblier', 'Shroomie', 'Robotica', 'NebulaKid', 'BeKind2Robots', 'Juanie', 'Mr Fox', 'Mutant Ape', 'Dish Studio']
@@ -36,7 +44,12 @@ export function seedNfts(): NftDetail[] {
   return Array.from({ length: NFT_COUNT }, (_, i) => {
     const n = i + 1
     const id = `nft-${String(n).padStart(3, '0')}`
-    const name = `${pick(rng, ADJ)} ${pick(rng, NOUN)} #${between(rng, 10, 999)}`
+    // Os dois sorteios são mantidos só para preservar a sequência do PRNG (preços e estoques estáveis).
+    pick(rng, ADJ)
+    pick(rng, NOUN)
+    // Deslocado a cada 8 itens para a arte não coincidir com a categoria (que também segue o índice).
+    const ape = APES[(i + Math.floor(i / 8)) % APES.length]!
+    const name = `${ape.series[Math.floor(i / APES.length) % ape.series.length]} #${String(between(rng, 10, 999)).padStart(3, '0')}`
     const editionCount = between(rng, 1, 3)
     const basePrice = between(rng, 8, 2400) // em milésimos de ETH
     const editions: Edition[] = Array.from({ length: editionCount }, (_, e) => {
@@ -57,7 +70,8 @@ export function seedNfts(): NftDetail[] {
     const floor = (avail.length ? avail : editions).reduce((min, e) =>
       compareEth(e.priceEth, min.priceEth) < 0 ? e : min,
     )
-    const img = (v: number) => `/assets/nfts/nft-${String(n).padStart(3, '0')}-${v}.svg`
+    // Mesma arte nas quatro miniaturas, como no layout; o sufixo diferencia as entradas da galeria.
+    const img = (v: number) => `/assets/nfts/ape-${ape.art}.webp${v ? `?v=${v}` : ''}`
     return {
       id,
       name,
@@ -70,8 +84,8 @@ export function seedNfts(): NftDetail[] {
       likes: between(rng, 0, 980),
       createdAt: new Date(base - i * 9.5 * 3600_000).toISOString(),
       version: 1,
-      description: `${name} faz parte de uma série de obras generativas. Cada edição é cunhada sob demanda e acompanha um certificado de autenticidade on-chain simulado.`,
-      gallery: [0, 1, 2].map((v) => ({ url: img(v), alt: `${name}, vista ${v + 1} de 3` })),
+      description: `${name} é um colecionável digital finalizado à mão da coleção Kurio Editions, com procedência registrada na rede (simulada) e acesso para colecionadores.`,
+      gallery: [0, 1, 2, 3].map((v) => ({ url: img(v), alt: `${name}, vista ${v + 1} de 4` })),
       editions,
       tags: [pick(rng, TAGS), pick(rng, TAGS)].filter((t, k, arr) => arr.indexOf(t) === k),
       contractAddress: `0x${hex(rng, 40)}`,

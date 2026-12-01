@@ -6,9 +6,10 @@ import { Buyer, NETWORK_LABEL, WALLET_PROVIDER_LABEL, type Network, type Quote, 
 import { isApiError } from '@/api/client'
 import { api } from '@/api/endpoints'
 import { q } from '@/api/queries'
-import { STATUS_TEXT, SummaryRows, SummarySkeleton } from '@/components/order-summary'
+import { Breadcrumb, CTA, FormField, LineItems, RADIO } from '@/components/checkout/parts'
+import { MobileTopBar } from '@/components/layout/mobile-top-bar'
+import { SummaryRows, SummarySkeleton } from '@/components/order-summary'
 import { Button } from '@/components/ui/button'
-import { Field } from '@/components/ui/field'
 import { Input, NativeSelect } from '@/components/ui/input'
 import { Alert, Badge, Skeleton } from '@/components/ui/misc'
 import { useAcceptChanges, useCart } from '@/features/cart'
@@ -23,6 +24,15 @@ export const Route = createFileRoute('/_auth/checkout')({ component: CheckoutPag
 
 const STEPS = ['Seus dados', 'Carteira e rede', 'Revisão'] as const
 
+/** Duas colunas do desktop: conteúdo da etapa | "Seus NFTs" (405 px no layout). */
+const COLUMNS = 'grid gap-y-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-x-8 xl:grid-cols-[minmax(0,1fr)_405px]'
+/** Bloco de opção/informação: cartão arredondado no mobile, linha com contorno no desktop. */
+const CARD = 'rounded-2xl border border-transparent bg-surface p-4 lg:rounded-[var(--radius-sm)] lg:border-border lg:bg-transparent'
+/** Par de ações da etapa: no mobile o CTA fica em cima e ocupa a largura. */
+const ACTIONS = 'flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3'
+const NEXT = cn(CTA, 'w-full sm:w-auto sm:min-w-56')
+const BACK = 'min-h-11 text-muted hover:text-foreground'
+
 function CheckoutPage() {
   const { user } = useSession()
   const cart = useCart()
@@ -32,36 +42,42 @@ function CheckoutPage() {
   if (cart.isPending) return <CheckoutSkeleton />
   if (cart.isError)
     return (
-      <div className="mx-auto max-w-3xl px-5 py-16">
-        <Alert tone="error" live title="Não foi possível carregar o carrinho" action={<Button size="sm" onClick={() => cart.refetch()}>Tentar de novo</Button>}>
-          {cart.error.message}
-        </Alert>
+      <div className="mx-auto max-w-[1200px]">
+        <MobileTopBar title="Pagamento com carteira" fallback="/cart" />
+        <div className="mx-auto max-w-3xl px-6 py-10 lg:py-16">
+          <Alert tone="error" live title="Não foi possível carregar o carrinho" action={<Button size="sm" onClick={() => cart.refetch()}>Tentar de novo</Button>}>
+            {cart.error.message}
+          </Alert>
+        </div>
       </div>
     )
 
   const pendingOrder = pending.data?.items[0]
   if (cart.data.items.length === 0)
     return (
-      <section className="mx-auto flex max-w-xl flex-col items-center gap-5 px-5 py-24 text-center">
-        <h1 className="text-4xl font-semibold">Nada para pagar</h1>
-        {pendingOrder ? (
-          <>
-            <p className="text-muted">Você tem um pedido aguardando confirmação.</p>
-            <Button asChild>
-              <Link to="/orders/$orderId" params={{ orderId: pendingOrder.id }}>
-                Acompanhar pedido
-              </Link>
-            </Button>
-          </>
-        ) : (
-          <>
-            <p className="text-muted">Seu carrinho está vazio.</p>
-            <Button asChild>
-              <Link to="/">Explorar NFTs</Link>
-            </Button>
-          </>
-        )}
-      </section>
+      <div className="mx-auto max-w-[1200px]">
+        <MobileTopBar title="Pagamento com carteira" fallback="/cart" />
+        <section className="mx-auto flex max-w-xl flex-col items-center gap-5 px-6 py-16 text-center lg:py-24">
+          <h1 className="text-2xl font-bold">Nada para pagar</h1>
+          {pendingOrder ? (
+            <>
+              <p className="text-muted">Você tem um pedido aguardando confirmação.</p>
+              <Button asChild className={NEXT}>
+                <Link to="/orders/$orderId" params={{ orderId: pendingOrder.id }}>
+                  Acompanhar pedido
+                </Link>
+              </Button>
+            </>
+          ) : (
+            <>
+              <p className="text-muted">Seu carrinho está vazio.</p>
+              <Button asChild className={NEXT}>
+                <Link to="/">Explorar NFTs</Link>
+              </Button>
+            </>
+          )}
+        </section>
+      </div>
     )
 
   return <Checkout userId={user.id} defaultName={user.name} defaultEmail={user.email} owner={cart.owner} cartVersion={cart.data.version} pendingOrderId={pendingOrder?.id} />
@@ -101,87 +117,104 @@ function Checkout({
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-10">
-      <h1 className="mb-6 text-4xl font-semibold">Pagamento</h1>
-      {pendingOrderId && (
-        <Alert tone="info" title="Você já tem um pedido aguardando confirmação" className="mb-6" action={<Button size="sm" variant="outline" asChild><Link to="/orders/$orderId" params={{ orderId: pendingOrderId }}>Acompanhar</Link></Button>}>
-          Não é preciso comprar de novo: o pedido pendente continua sendo processado.
-        </Alert>
-      )}
-      <ol className="mb-8 flex flex-wrap gap-2 sm:gap-4" aria-label="Etapas do pagamento">
-        {STEPS.map((label, i) => (
-          <li key={label} aria-current={i === step ? 'step' : undefined} className={cn('flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold', i === step ? 'bg-primary' : i < step ? 'bg-surface-2' : 'bg-surface text-muted')}>
-            <span aria-hidden className="grid size-6 place-items-center rounded-full bg-black/25 font-mono text-xs">
-              {i < step ? <Check className="size-3.5" /> : i + 1}
-            </span>
-            {label}
-            {i < step && <span className="sr-only">(concluída)</span>}
-          </li>
-        ))}
-      </ol>
+    <div className="mx-auto max-w-[1200px] pb-12 lg:pb-16">
+      <MobileTopBar title="Pagamento com carteira" fallback="/cart" />
+      <div className="px-6 min-[1248px]:px-0">
+        <Breadcrumb current="Pagamento" />
+        <h1 className="sr-only">Pagamento</h1>
+        {pendingOrderId && (
+          <Alert tone="info" title="Você já tem um pedido aguardando confirmação" className="mb-6" action={<Button size="sm" variant="outline" asChild><Link to="/orders/$orderId" params={{ orderId: pendingOrderId }}>Acompanhar</Link></Button>}>
+            Não é preciso comprar de novo: o pedido pendente continua sendo processado.
+          </Alert>
+        )}
+        <ol className="mb-8 flex items-center gap-3 text-sm lg:mt-3" aria-label="Etapas do pagamento">
+          {STEPS.map((label, i) => (
+            <li key={label} aria-current={i === step ? 'step' : undefined} className={cn('flex items-center gap-2', i === step ? 'font-bold text-foreground' : 'text-muted', i > 0 && "before:mr-1 before:h-px before:content-[''] before:w-4 before:bg-border sm:before:w-8")}>
+              <span
+                aria-hidden
+                className={cn(
+                  'grid size-7 shrink-0 place-items-center rounded-[var(--radius-md)] border text-xs font-bold',
+                  i === step ? 'border-primary bg-primary text-primary-foreground' : i < step ? 'border-primary text-accent' : 'border-border',
+                )}
+              >
+                {i < step ? <Check className="size-4" /> : i + 1}
+              </span>
+              {/* No mobile só a etapa atual mostra o nome; as demais continuam nomeadas para leitores de tela. */}
+              <span className={cn(i !== step && 'sr-only sm:not-sr-only')}>{label}</span>
+              {i < step && <span className="sr-only">(concluída)</span>}
+            </li>
+          ))}
+        </ol>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
-        <section aria-labelledby="step-title" className="rounded-[var(--radius-lg)] bg-surface p-5 sm:p-8">
-          <h2 id="step-title" tabIndex={-1} className="mb-6 text-2xl font-semibold outline-none">
-            {step + 1}. {STEPS[step]}
-          </h2>
+        <div className={cn(step < 2 && COLUMNS)}>
+          <section aria-labelledby="step-title" className="min-w-0">
+            <h2 id="step-title" tabIndex={-1} className="mb-5 text-lg font-bold outline-none">
+              {step + 1}. {STEPS[step]}
+            </h2>
 
-          {step === 0 && (
-            <form noValidate onSubmit={buyerForm.submit(async () => goTo(1))} className="space-y-5">
-              <Field id={buyerForm.fieldId('fullName')} label="Nome completo" error={buyerForm.errors.fullName}>
-                {(a) => <Input {...a} {...buyerForm.bind('fullName')} autoComplete="name" />}
-              </Field>
-              <Field id={buyerForm.fieldId('email')} label="E-mail para o recibo" error={buyerForm.errors.email}>
-                {(a) => <Input {...a} {...buyerForm.bind('email')} type="email" autoComplete="email" />}
-              </Field>
-              <Field id={buyerForm.fieldId('country')} label="País" error={buyerForm.errors.country}>
-                {(a) => <Input {...a} {...buyerForm.bind('country')} autoComplete="country-name" />}
-              </Field>
-              <div className="flex justify-between gap-3 pt-2">
-                <Button variant="ghost" asChild>
-                  <Link to="/cart">Voltar ao carrinho</Link>
-                </Button>
-                <Button type="submit">Continuar</Button>
-              </div>
-            </form>
-          )}
+            {step === 0 && (
+              <form noValidate onSubmit={buyerForm.submit(async () => goTo(1))} className="space-y-6">
+                <fieldset className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+                  <legend className="mb-4 text-muted">Perfil do colecionador</legend>
+                  <FormField id={buyerForm.fieldId('fullName')} label="Nome completo" required error={buyerForm.errors.fullName}>
+                    {(a) => <Input {...a} {...buyerForm.bind('fullName')} autoComplete="name" />}
+                  </FormField>
+                  <FormField id={buyerForm.fieldId('email')} label="E-mail para o recibo" required error={buyerForm.errors.email}>
+                    {(a) => <Input {...a} {...buyerForm.bind('email')} type="email" autoComplete="email" />}
+                  </FormField>
+                  <FormField id={buyerForm.fieldId('country')} label="País" required error={buyerForm.errors.country}>
+                    {(a) => <Input {...a} {...buyerForm.bind('country')} autoComplete="country-name" />}
+                  </FormField>
+                </fieldset>
+                <div className={ACTIONS}>
+                  <Button variant="ghost" asChild className={BACK}>
+                    <Link to="/cart">Voltar ao carrinho</Link>
+                  </Button>
+                  <Button type="submit" className={NEXT}>
+                    Continuar
+                  </Button>
+                </div>
+              </form>
+            )}
 
-          {step === 1 && (
-            <WalletStep
-              userId={userId}
-              walletId={walletId}
-              network={network}
-              connection={connection}
-              onSelect={(w, n) => {
-                setWalletId(w)
-                setNetwork(n)
-                if (connection && (connection.walletId !== w || connection.network !== n)) setConnection(null)
-              }}
-              onConnection={setConnection}
-              onBack={() => goTo(0)}
-              onNext={() => goTo(2)}
-            />
-          )}
+            {step === 1 && (
+              <WalletStep
+                userId={userId}
+                walletId={walletId}
+                network={network}
+                connection={connection}
+                onSelect={(w, n) => {
+                  setWalletId(w)
+                  setNetwork(n)
+                  if (connection && (connection.walletId !== w || connection.network !== n)) setConnection(null)
+                }}
+                onConnection={setConnection}
+                onBack={() => goTo(0)}
+                onNext={() => goTo(2)}
+              />
+            )}
 
-          {step === 2 && network && walletId && (
-            <ReviewStep
-              userId={userId}
-              owner={owner}
-              network={network}
-              cartVersion={cartVersion}
-              walletId={walletId}
-              connection={connection}
-              buyer={buyerForm.values as Buyer}
-              onBack={() => goTo(1)}
-              onEdit={goTo}
-              onPlaced={(orderId) => navigate({ to: '/orders/$orderId', params: { orderId } })}
-            />
-          )}
-          {step === 2 && (!network || !walletId) && (
-            <Alert tone="warning" title="Escolha a carteira e a rede" action={<Button size="sm" onClick={() => goTo(1)}>Escolher</Button>} />
-          )}
-        </section>
-        <SideSummary owner={owner} network={network ?? 'ethereum'} cartVersion={cartVersion} />
+            {step === 2 && network && walletId && (
+              <ReviewStep
+                userId={userId}
+                owner={owner}
+                network={network}
+                cartVersion={cartVersion}
+                walletId={walletId}
+                connection={connection}
+                buyer={buyerForm.values as Buyer}
+                onBack={() => goTo(1)}
+                onEdit={goTo}
+                onPlaced={(orderId) => navigate({ to: '/orders/$orderId', params: { orderId } })}
+              />
+            )}
+            {step === 2 && (!network || !walletId) && (
+              <Alert tone="warning" title="Escolha a carteira e a rede" action={<Button size="sm" onClick={() => goTo(1)}>Escolher</Button>} />
+            )}
+          </section>
+          {/* Na revisão a própria etapa mostra "Seus NFTs" e os totais na coluna da direita. */}
+          {step < 2 && <SideSummary owner={owner} network={network ?? 'ethereum'} cartVersion={cartVersion} />}
+        </div>
       </div>
     </div>
   )
@@ -211,7 +244,13 @@ function WalletStep({
   const disconnect = useMutation({ mutationFn: ({ id, c }: { id: string; c: string }) => api.wallets.disconnect(id, c) })
   const [stepError, setStepError] = useState<string | null>(null)
 
-  if (wallets.isPending) return <Skeleton className="h-40" />
+  if (wallets.isPending)
+    return (
+      <div className="space-y-4" aria-busy="true" aria-label="Carregando carteiras">
+        <Skeleton className="h-24 rounded-2xl lg:rounded-[var(--radius-sm)]" />
+        <Skeleton className="h-24 rounded-2xl lg:rounded-[var(--radius-sm)]" />
+      </div>
+    )
   if (wallets.isError)
     return (
       <Alert tone="error" live title="Não foi possível carregar suas carteiras" action={<Button size="sm" onClick={() => wallets.refetch()}>Tentar de novo</Button>}>
@@ -225,11 +264,11 @@ function WalletStep({
         <Alert tone="info" title="Cadastre uma carteira para pagar">
           Você ainda não tem carteiras. Cadastre a principal e volte para concluir: seu carrinho e seus dados ficam salvos.
         </Alert>
-        <div className="flex justify-between">
-          <Button variant="ghost" onClick={onBack}>
+        <div className={ACTIONS}>
+          <Button variant="ghost" onClick={onBack} className={BACK}>
             Voltar
           </Button>
-          <Button asChild>
+          <Button asChild className={NEXT}>
             <Link to="/account/wallets" search={{ returnTo: '/checkout' }}>
               Cadastrar carteira
             </Link>
@@ -261,9 +300,16 @@ function WalletStep({
   }
 
   return (
-    <div className="space-y-6">
-      <fieldset>
-        <legend className="mb-3 font-semibold">Carteira</legend>
+    <div className="space-y-7">
+      <fieldset className="relative">
+        <legend className="mb-3 pr-36 font-bold">Carteira</legend>
+        <Link
+          to="/account/wallets"
+          search={{ returnTo: '/checkout' }}
+          className="absolute right-0 top-0 -mt-2.5 flex min-h-11 items-center text-sm font-bold text-accent underline-offset-4 hover:underline"
+        >
+          Trocar carteira
+        </Link>
         <div className="grid gap-3">
           {list.map((w) => (
             <WalletOption key={w.id} wallet={w} checked={w.id === walletId} onChange={() => onSelect(w.id, network && w.networks.includes(network) ? network : (w.networks[0] ?? null))} />
@@ -273,10 +319,10 @@ function WalletStep({
 
       {selected && (
         <div className="flex flex-col gap-2">
-          <label htmlFor="checkout-network" className="font-semibold">
+          <label htmlFor="checkout-network" className="font-bold">
             Rede
           </label>
-          <NativeSelect id="checkout-network" value={network ?? ''} onChange={(e) => onSelect(selected.id, (e.target.value || null) as Network | null)}>
+          <NativeSelect id="checkout-network" className="h-12 max-lg:rounded-2xl max-lg:border-line max-lg:bg-surface lg:h-10" value={network ?? ''} onChange={(e) => onSelect(selected.id, (e.target.value || null) as Network | null)}>
             {selected.networks.map((n) => (
               <option key={n} value={n}>
                 {NETWORK_LABEL[n]}
@@ -286,24 +332,24 @@ function WalletStep({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3 rounded-[var(--radius-md)] bg-surface-2 p-4" aria-live="polite">
+      <div className={cn(CARD, 'flex flex-wrap items-center gap-3', isConnected && 'border-foreground lg:border-foreground')} aria-live="polite">
         {isConnected ? (
           <>
             <Badge tone="success">
               <Plug className="size-3" aria-hidden /> Conectada
             </Badge>
-            <span className="font-mono text-sm">
-              {selected && shortAddress(selected.address)} · {network && NETWORK_LABEL[network]}
+            <span className="text-sm">
+              <span className="whitespace-nowrap">{selected && shortAddress(selected.address)}</span> · {network && NETWORK_LABEL[network]}
             </span>
-            <Button variant="ghost" size="sm" className="ml-auto" onClick={doDisconnect} loading={disconnect.isPending}>
+            <Button variant="ghost" size="sm" className="ml-auto min-h-11 lg:min-h-9" onClick={doDisconnect} loading={disconnect.isPending}>
               <Unplug aria-hidden /> Desconectar
             </Button>
           </>
         ) : (
           <>
             <Badge>Não conectada</Badge>
-            <span className="text-sm text-muted">Conexão simulada: nenhuma extensão real é usada.</span>
-            <Button size="sm" className="ml-auto" onClick={doConnect} loading={connect.isPending} disabled={!selected || !network}>
+            <span className="min-w-0 flex-1 basis-48 text-sm text-muted">Conexão simulada: nenhuma extensão real é usada.</span>
+            <Button size="sm" className="ml-auto h-11 max-lg:rounded-full max-lg:px-5 lg:h-9" onClick={doConnect} loading={connect.isPending} disabled={!selected || !network}>
               <Plug aria-hidden /> Conectar carteira
             </Button>
           </>
@@ -315,11 +361,12 @@ function WalletStep({
         </Alert>
       )}
 
-      <div className="flex justify-between gap-3">
-        <Button variant="ghost" onClick={onBack}>
+      <div className={ACTIONS}>
+        <Button variant="ghost" onClick={onBack} className={BACK}>
           Voltar
         </Button>
         <Button
+          className={NEXT}
           onClick={() => {
             if (!isConnected) return setStepError('Conecte a carteira para continuar.')
             onNext()
@@ -333,16 +380,23 @@ function WalletStep({
 }
 
 function WalletOption({ wallet, checked, onChange }: { wallet: Wallet; checked: boolean; onChange: () => void }) {
+  const provider = WALLET_PROVIDER_LABEL[wallet.provider]
   return (
-    <label className={cn('flex cursor-pointer items-center gap-4 rounded-[var(--radius-md)] border-2 bg-surface-2 p-4', checked ? 'border-primary' : 'border-transparent')}>
-      <input type="radio" name="wallet" checked={checked} onChange={onChange} className="size-4 accent-[#d28a4c]" />
-      <span className="flex-1">
-        <span className="block font-semibold">
+    <label className={cn(CARD, 'flex cursor-pointer items-center gap-4 transition-colors', checked && 'border-foreground lg:border-foreground')}>
+      <input type="radio" name="wallet" checked={checked} onChange={onChange} className={RADIO} />
+      <span className="min-w-0 flex-1">
+        <span className="block font-bold">
           {wallet.label} <span className="text-sm font-normal text-muted">({wallet.role === 'primary' ? 'principal' : 'secundária'})</span>
         </span>
-        <span className="block font-mono text-sm text-muted">
-          {WALLET_PROVIDER_LABEL[wallet.provider]} · {shortAddress(wallet.address)}
+        <span className="block text-sm text-muted">
+          {provider} · <span className="whitespace-nowrap">{shortAddress(wallet.address)}</span>
         </span>
+        <span className="block text-sm text-muted">
+          {wallet.networks.length === 1 ? 'Rede' : 'Redes'} {wallet.networks.map((n) => NETWORK_LABEL[n]).join(', ')}
+        </span>
+      </span>
+      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full border border-border bg-surface-2 text-sm font-bold text-accent">
+        {provider.charAt(0)}
       </span>
     </label>
   )
@@ -399,7 +453,12 @@ function ReviewStep({
     }
   }
 
-  if (quote.isPending) return <SummarySkeleton />
+  if (quote.isPending)
+    return (
+      <div className="max-w-md">
+        <SummarySkeleton />
+      </div>
+    )
   if (quote.isError && !current)
     return (
       <Alert tone="error" live title="Não foi possível revisar o pedido" action={<Button size="sm" onClick={() => quote.refetch()}>Tentar de novo</Button>}>
@@ -409,87 +468,99 @@ function ReviewStep({
   if (!current) return null
 
   return (
-    <div className="space-y-6">
-      {(!current.valid || changed || staleError) && (
-        <Alert
-          tone="warning"
-          live
-          title="Os valores mudaram. Revise e confirme de novo."
-          action={
-            !current.valid ? (
-              <Button size="sm" onClick={() => accept.mutate(undefined, { onSuccess: () => setAcked(null) })} loading={accept.isPending}>
-                Aceitar novos valores
+    <div className={COLUMNS}>
+      <div className="min-w-0 space-y-5">
+        {(!current.valid || changed || staleError) && (
+          <Alert
+            tone="warning"
+            live
+            title="Os valores mudaram. Revise e confirme de novo."
+            action={
+              !current.valid ? (
+                <Button size="sm" onClick={() => accept.mutate(undefined, { onSuccess: () => setAcked(null) })} loading={accept.isPending}>
+                  Aceitar novos valores
+                </Button>
+              ) : (
+                <Button size="sm" onClick={() => setAcked(current)}>
+                  Revisei os novos valores
+                </Button>
+              )
+            }
+          >
+            {staleError ? place.error.message : 'Preço, disponibilidade ou taxas foram atualizados desde a última revisão.'}
+          </Alert>
+        )}
+
+        <dl className="grid gap-3 sm:grid-cols-2">
+          <div className={CARD}>
+            <dt className="flex items-center justify-between gap-3 font-bold">
+              Colecionador
+              <Button variant="link" size="sm" className="min-h-11 lg:min-h-0" onClick={() => onEdit(0)}>
+                Editar
               </Button>
-            ) : (
-              <Button size="sm" onClick={() => setAcked(current)}>
-                Revisei os novos valores
+            </dt>
+            <dd className="space-y-0.5 text-sm text-muted">
+              <span className="block text-base text-foreground">{buyer.fullName}</span>
+              <span className="block break-all">{buyer.email}</span>
+              <span className="block">{buyer.country}</span>
+            </dd>
+          </div>
+          <div className={CARD}>
+            <dt className="flex items-center justify-between gap-3 font-bold">
+              Pagamento
+              <Button variant="link" size="sm" className="min-h-11 lg:min-h-0" onClick={() => onEdit(1)}>
+                Alterar
               </Button>
-            )
-          }
-        >
-          {staleError ? place.error.message : 'Preço, disponibilidade ou taxas foram atualizados desde a última revisão.'}
-        </Alert>
-      )}
+            </dt>
+            <dd className="space-y-0.5 text-sm text-muted">
+              <span className="block text-base text-foreground">{NETWORK_LABEL[network]}</span>
+              <span className="block">{connection ? 'Carteira conectada' : 'Carteira desconectada'}</span>
+            </dd>
+          </div>
+        </dl>
 
-      <ul className="space-y-3" data-testid="review-lines">
-        {current.lines.map((l) => (
-          <li key={l.itemId} className={cn('flex items-center gap-4 rounded-[var(--radius-md)] bg-surface-2 p-3', l.status !== 'ok' && 'ring-2 ring-warning')}>
-            <img src={l.imageUrl} alt="" width={56} height={56} className="size-14 rounded-[var(--radius-sm)]" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{l.name}</p>
-              <p className="text-sm text-muted">
-                {l.editionName} · {l.quantity} × {formatEth(l.unitPriceEth)}
-              </p>
-              {l.status !== 'ok' && <Badge tone="warning">{STATUS_TEXT[l.status]}</Badge>}
-            </div>
-            <p className="font-mono text-sm">{formatEth(l.lineTotalEth, 6)}</p>
-          </li>
-        ))}
-      </ul>
-
-      <dl className="grid gap-4 rounded-[var(--radius-md)] bg-surface-2 p-4 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="text-muted">Colecionador</dt>
-          <dd>
-            {buyer.fullName} · {buyer.email} · {buyer.country}{' '}
-            <Button variant="link" size="sm" onClick={() => onEdit(0)}>
-              Editar
-            </Button>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted">Pagamento</dt>
-          <dd>
-            {NETWORK_LABEL[network]} {connection ? '· carteira conectada' : '· carteira desconectada'}{' '}
-            <Button variant="link" size="sm" onClick={() => onEdit(1)}>
-              Alterar
-            </Button>
-          </dd>
-        </div>
-      </dl>
-
-      <SummaryRows totals={current} />
-
-      {place.isPending && (
-        <p className="text-sm text-muted" role="status">
-          {retrying ? `A rede está lenta. Confirmando o mesmo pedido (tentativa ${retrying + 1})…` : 'Enviando pedido…'}
-        </p>
-      )}
-      {place.isError && !staleError && (
-        <Alert tone="error" live title="O pedido não foi enviado">
-          {place.error.message} Seus itens continuam no carrinho.
-        </Alert>
-      )}
-      {!connection && <Alert tone="warning" title="Carteira desconectada" action={<Button size="sm" onClick={() => onEdit(1)}>Reconectar</Button>} />}
-
-      <div className="flex justify-between gap-3">
-        <Button variant="ghost" onClick={onBack} disabled={place.isPending}>
-          Voltar
-        </Button>
-        <Button onClick={confirm} loading={place.isPending} disabled={!canConfirm} data-testid="confirm-order">
-          Confirmar compra · {formatEth(current.totalEth, 6)}
-        </Button>
+        {!connection && <Alert tone="warning" title="Carteira desconectada" action={<Button size="sm" onClick={() => onEdit(1)}>Reconectar</Button>} />}
       </div>
+
+      <div className="min-w-0 space-y-5">
+        <div>
+          <h3 className="text-lg font-bold">Seus NFTs</h3>
+          <LinesHeader />
+          <LineItems lines={current.lines} data-testid="review-lines" />
+        </div>
+
+        <SummaryRows totals={current} estimated />
+
+        {place.isPending && (
+          <p className="text-sm text-muted" role="status">
+            {retrying ? `A rede está lenta. Confirmando o mesmo pedido (tentativa ${retrying + 1})…` : 'Enviando pedido…'}
+          </p>
+        )}
+        {place.isError && !staleError && (
+          <Alert tone="error" live title="O pedido não foi enviado">
+            {place.error.message} Seus itens continuam no carrinho.
+          </Alert>
+        )}
+
+        <div className="flex flex-col gap-2">
+          <Button onClick={confirm} loading={place.isPending} disabled={!canConfirm} data-testid="confirm-order" className={cn(CTA, 'w-full')}>
+            Confirmar compra · {formatEth(current.totalEth, 6)}
+          </Button>
+          <Button variant="ghost" onClick={onBack} disabled={place.isPending} className={BACK}>
+            Voltar
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Cabeçalho visual "NFTs | Subtotal" sobre a divisória, como no layout. */
+function LinesHeader() {
+  return (
+    <div aria-hidden className="mb-3 mt-1 flex justify-between border-b border-line pb-2 font-medium">
+      <span>NFTs</span>
+      <span>Subtotal</span>
     </div>
   )
 }
@@ -497,14 +568,31 @@ function ReviewStep({
 function SideSummary({ owner, network, cartVersion }: { owner: string; network: Network; cartVersion: number }) {
   const quote = useQuery(q.quote(owner, network, cartVersion))
   return (
-    <aside aria-label="Resumo do pedido" className="h-fit space-y-4 rounded-[var(--radius-lg)] bg-surface p-6 lg:sticky lg:top-24">
-      <h2 className="text-xl font-semibold">Resumo</h2>
+    <aside aria-labelledby="side-summary-title" className="h-fit min-w-0 space-y-5 lg:sticky lg:top-24">
+      <div>
+        <h2 id="side-summary-title" className="text-lg font-bold">
+          Seus NFTs
+        </h2>
+        <LinesHeader />
+        {quote.data ? (
+          <LineItems lines={quote.data.lines} />
+        ) : (
+          <div className="space-y-3" aria-hidden>
+            <Skeleton className="h-[70px] rounded-2xl lg:rounded-none" />
+          </div>
+        )}
+      </div>
       {quote.data ? (
         <>
-          <p className="text-sm text-muted">
+          <p className="text-center text-sm text-muted">
             {quote.data.lines.reduce((s, l) => s + l.quantity, 0)} item(ns) · rede {NETWORK_LABEL[network]}
+            <br />
+            Tem um código promocional?{' '}
+            <Link to="/cart" className="inline-flex min-h-6 items-center text-accent underline underline-offset-4">
+              Aplique no carrinho
+            </Link>
           </p>
-          <SummaryRows totals={quote.data} />
+          <SummaryRows totals={quote.data} estimated />
         </>
       ) : (
         <SummarySkeleton />
@@ -515,11 +603,15 @@ function SideSummary({ owner, network, cartVersion }: { owner: string; network: 
 
 function CheckoutSkeleton() {
   return (
-    <div className="mx-auto max-w-6xl px-5 py-10" aria-busy="true" aria-label="Carregando pagamento">
-      <Skeleton className="mb-6 h-10 w-56" />
-      <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
-        <Skeleton className="h-96 rounded-[var(--radius-lg)]" />
-        <Skeleton className="h-64 rounded-[var(--radius-lg)]" />
+    <div className="mx-auto max-w-[1200px] pb-12" aria-busy="true" aria-label="Carregando pagamento">
+      <MobileTopBar title="Pagamento com carteira" fallback="/cart" />
+      <div className="px-6 min-[1248px]:px-0">
+        <Breadcrumb current="Pagamento" />
+        <Skeleton className="mb-8 h-7 w-64 lg:mt-3" />
+        <div className={COLUMNS}>
+          <Skeleton className="h-72 rounded-2xl lg:rounded-[var(--radius-sm)]" />
+          <Skeleton className="h-64 rounded-2xl lg:rounded-[var(--radius-sm)]" />
+        </div>
       </div>
     </div>
   )

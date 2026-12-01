@@ -133,7 +133,14 @@ const catalog = [
       })
       if (!parsed.success) throw new DomainError(422, 'VALIDATION_ERROR', 'Parâmetros de busca inválidos.')
       const p = parsed.data
-      let items = getScenario().emptyCatalog ? [] : Object.values(db().nfts)
+      const all = getScenario().emptyCatalog ? [] : Object.values(db().nfts)
+      const count = (key: 'category' | 'network') => all.reduce<Record<string, number>>((acc, n) => ({ ...acc, [n[key]]: (acc[n[key]] ?? 0) + 1 }), {})
+      const facets = {
+        categories: count('category'),
+        networks: count('network'),
+        maxPriceEth: all.reduce((max, n) => (compareEth(n.floorPriceEth, max) > 0 ? n.floorPriceEth : max), '0'),
+      }
+      let items = [...all]
       if (p.q) {
         const q = p.q.toLowerCase()
         items = items.filter((n) => n.name.toLowerCase().includes(q) || n.artist.name.toLowerCase().includes(q) || n.tags.some((t) => t.includes(q)))
@@ -159,6 +166,7 @@ const catalog = [
         pageSize: PAGE_SIZE,
         total,
         totalPages,
+        facets,
       }
       return ok(body)
     },

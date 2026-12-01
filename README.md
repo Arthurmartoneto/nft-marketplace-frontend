@@ -1,4 +1,4 @@
-# NFT Marketplace
+# Kurio — NFT Marketplace
 
 **Demo:** https://nft-marketplace-frontend-iota.vercel.app
 

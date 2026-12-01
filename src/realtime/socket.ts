@@ -73,6 +73,9 @@ class RealtimeClient {
       auth: token ? { token } : {},
       reconnectionDelay: 500,
       reconnectionDelayMax: 4_000,
+      // Tentativa que não abre nem falha (servidor caindo no meio do handshake) é abandonada em 4 s,
+      // em vez dos 20 s padrão: a reconexão volta ao ciclo de backoff.
+      timeout: 4_000,
     })
     this.socket = socket
 

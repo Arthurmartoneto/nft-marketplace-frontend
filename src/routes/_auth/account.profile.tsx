@@ -1,18 +1,22 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Camera } from 'lucide-react'
+import { Image as ImageIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { PasswordInput, ProfileInput, type Session, type User } from '@/contracts'
 import { isApiError } from '@/api/client'
 import { api } from '@/api/endpoints'
 import { keys, q } from '@/api/queries'
-import { AccountNav } from '@/components/account-nav'
+import { AccountShell } from '@/components/account-nav'
+import { accountButton, accountField, accountInput, formError, requiredField, sectionTitle } from '@/components/account/styles'
+import { PasswordInput as PasswordField } from '@/components/auth/password-input'
+import { announceUnavailable, UNAVAILABLE } from '@/components/auth/styles'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input, Textarea } from '@/components/ui/input'
 import { Alert, Skeleton } from '@/components/ui/misc'
 import { announce } from '@/lib/announcer'
 import { useZodForm } from '@/lib/form'
+import { cn } from '@/lib/utils'
 import { useSession } from '@/session/session'
 
 export const Route = createFileRoute('/_auth/account/profile')({ component: ProfilePage })
@@ -22,26 +26,29 @@ function ProfilePage() {
   const profile = useQuery({ ...q.profile(user?.id ?? '_'), enabled: !!user })
   if (!user) return null
   return (
-    <div className="mx-auto max-w-4xl px-5 py-10">
-      <h1 className="mb-6 text-4xl font-semibold">Minha conta</h1>
-      <AccountNav />
+    <AccountShell title="Meu perfil">
       {profile.isPending ? (
-        <div className="space-y-4" aria-busy="true" aria-label="Carregando perfil">
-          <Skeleton className="size-28 rounded-full" />
-          <Skeleton className="h-64" />
+        <div className="space-y-5" aria-busy="true" aria-label="Carregando perfil">
+          <Skeleton className="h-6 w-56" />
+          <div className="grid gap-x-7 gap-y-5 lg:grid-cols-2">
+            <Skeleton className="h-[72px]" />
+            <Skeleton className="h-[72px]" />
+            <Skeleton className="h-[72px]" />
+            <Skeleton className="h-[72px]" />
+          </div>
+          <Skeleton className="h-40" />
         </div>
       ) : profile.isError ? (
         <Alert tone="error" live title="Não foi possível carregar o perfil" action={<Button size="sm" onClick={() => profile.refetch()}>Tentar de novo</Button>}>
           {profile.error.message}
         </Alert>
       ) : (
-        <div className="space-y-8">
-          <AvatarSection user={profile.data} />
+        <div className="space-y-10">
           <ProfileForm user={profile.data} />
           <PasswordForm />
         </div>
       )}
-    </div>
+    </AccountShell>
   )
 }
 
@@ -67,7 +74,8 @@ async function resizeImage(file: File): Promise<Blob> {
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b ?? file), file.type, 0.9))
 }
 
-function AvatarSection({ user }: { user: User }) {
+/** Bloco "Avatar" do Figma: miniatura redonda, "Alterar" (upload real) e "Remover". */
+function AvatarBlock({ user }: { user: User }) {
   const sync = useSyncUser()
   const inputRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
@@ -80,52 +88,57 @@ function AvatarSection({ user }: { user: User }) {
     },
     onError: (e) => setError(isApiError(e) ? (e.fields.avatar ?? e.message) : 'Falha no envio.'),
   })
-  const initials = user.name
-    .split(' ')
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join('')
   return (
-    <section aria-labelledby="avatar-title" className="flex flex-col items-start gap-5 rounded-[var(--radius-lg)] bg-surface p-6 sm:flex-row sm:items-center">
-      <h2 id="avatar-title" className="sr-only">
+    <div role="group" aria-labelledby="avatar-title" className="flex flex-col gap-2">
+      <p id="avatar-title" className="text-[15px] tracking-wide">
         Avatar
-      </h2>
-      {user.avatarUrl ? (
-        <img src={user.avatarUrl} alt={`Avatar de ${user.name}`} className="size-28 rounded-full object-cover" data-testid="avatar-image" />
-      ) : (
-        <div className="grid size-28 place-items-center rounded-full bg-primary font-mono text-3xl font-bold" aria-label={`Sem avatar. Iniciais ${initials}`} role="img">
-          {initials}
-        </div>
-      )}
-      <div className="space-y-2">
-        <p className="font-semibold">{user.name}</p>
-        <p className="font-mono text-sm text-muted">@{user.username}</p>
+      </p>
+      <div className="flex min-h-12 items-center gap-6 lg:min-h-10">
+        {user.avatarUrl ? (
+          <img src={user.avatarUrl} alt={`Avatar de ${user.name}`} className="size-[50px] shrink-0 rounded-full border border-border object-cover" data-testid="avatar-image" />
+        ) : (
+          <div className="grid size-[50px] shrink-0 place-items-center rounded-full border border-border bg-surface-2 text-accent" aria-label="Sem avatar" role="img">
+            <ImageIcon className="size-6" aria-hidden />
+          </div>
+        )}
         <input
           ref={inputRef}
           id="avatar-input"
           type="file"
           accept="image/png,image/jpeg,image/webp,image/gif"
           className="sr-only"
-          aria-describedby="avatar-hint avatar-error"
+          tabIndex={-1}
+          aria-label="Arquivo do avatar"
+          aria-describedby={error ? 'avatar-hint avatar-error' : 'avatar-hint'}
           onChange={(e) => {
             const file = e.target.files?.[0]
             if (file) upload.mutate(file)
             e.target.value = ''
           }}
         />
-        <Button variant="outline" size="sm" onClick={() => inputRef.current?.click()} loading={upload.isPending}>
-          <Camera aria-hidden /> Trocar avatar
+        <Button type="button" className="h-11 min-w-[98px] px-5 lg:h-10" onClick={() => inputRef.current?.click()} loading={upload.isPending}>
+          Alterar<span className="sr-only"> avatar</span>
         </Button>
-        <p id="avatar-hint" className="text-xs text-muted">
-          PNG, JPG, WEBP ou GIF, até 2 MB.
-        </p>
-        {error && (
-          <p id="avatar-error" className="text-sm text-danger" role="alert">
-            {error}
-          </p>
-        )}
+        {/* A API não tem remoção de avatar: a ação avisa em vez de simular sucesso. */}
+        <button
+          type="button"
+          aria-disabled="true"
+          title={UNAVAILABLE}
+          onClick={announceUnavailable}
+          className="inline-flex min-h-11 cursor-not-allowed items-center rounded-[var(--radius-sm)] text-sm tracking-wide underline-offset-4 hover:underline"
+        >
+          Remover<span className="sr-only"> avatar</span>
+        </button>
       </div>
-    </section>
+      <p id="avatar-hint" className="text-xs text-muted">
+        PNG, JPG, WEBP ou GIF, até 2 MB.
+      </p>
+      {error && (
+        <p id="avatar-error" className="text-sm text-danger" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -149,30 +162,31 @@ function ProfileForm({ user }: { user: User }) {
   })
 
   return (
-    <section aria-labelledby="profile-title" className="rounded-[var(--radius-lg)] bg-surface p-6">
-      <h2 id="profile-title" className="mb-5 text-2xl font-semibold">
-        Dados do perfil
+    <section aria-labelledby="profile-title">
+      <h2 id="profile-title" className={cn(sectionTitle, 'mb-6')}>
+        Perfil do colecionador
       </h2>
-      <form onSubmit={onSubmit} noValidate className="grid gap-5 sm:grid-cols-2">
+      <form onSubmit={onSubmit} noValidate className="grid gap-x-7 gap-y-5 lg:grid-cols-2">
         {form.errors._form && (
-          <p id={form.formErrorId} tabIndex={-1} role="alert" className="rounded-[var(--radius-sm)] bg-danger/15 p-3 text-sm text-danger sm:col-span-2">
+          <p id={form.formErrorId} tabIndex={-1} role="alert" className={cn(formError, 'lg:col-span-2')}>
             {form.errors._form}
           </p>
         )}
-        <Field id={form.fieldId('name')} label="Nome" error={form.errors.name}>
-          {(a) => <Input {...a} {...form.bind('name')} autoComplete="name" />}
+        <Field id={form.fieldId('name')} label="Nome" error={form.errors.name} className={requiredField}>
+          {(a) => <Input {...a} {...form.bind('name')} autoComplete="name" aria-required="true" className={accountInput} />}
         </Field>
-        <Field id={form.fieldId('username')} label="Nome de usuário" error={form.errors.username}>
-          {(a) => <Input {...a} {...form.bind('username')} autoComplete="username" />}
+        <Field id={form.fieldId('username')} label="Nome de usuário" error={form.errors.username} className={requiredField}>
+          {(a) => <Input {...a} {...form.bind('username')} autoComplete="username" aria-required="true" className={accountInput} />}
         </Field>
-        <Field id={form.fieldId('email')} label="E-mail" error={form.errors.email} className="sm:col-span-2">
-          {(a) => <Input {...a} {...form.bind('email')} type="email" autoComplete="email" />}
+        <Field id={form.fieldId('email')} label="E-mail" error={form.errors.email} className={requiredField}>
+          {(a) => <Input {...a} {...form.bind('email')} type="email" autoComplete="email" aria-required="true" className={accountInput} />}
         </Field>
-        <Field id={form.fieldId('bio')} label="Bio" error={form.errors.bio} hint="Até 280 caracteres." className="sm:col-span-2">
-          {(a) => <Textarea {...a} {...form.bind('bio')} />}
+        <AvatarBlock user={user} />
+        <Field id={form.fieldId('bio')} label="Bio" error={form.errors.bio} hint="Até 280 caracteres." className={cn(accountField, 'lg:col-span-2')}>
+          {(a) => <Textarea {...a} {...form.bind('bio')} className="rounded-xl px-4 text-[15px] lg:rounded-[var(--radius-sm)] lg:px-3 lg:text-sm" />}
         </Field>
-        <div className="flex items-center gap-4 sm:col-span-2">
-          <Button type="submit" loading={save.isPending}>
+        <div className="flex flex-col gap-3 pt-2 lg:col-span-2 lg:flex-row lg:items-center lg:gap-4">
+          <Button type="submit" className={accountButton} loading={save.isPending}>
             Salvar alterações
           </Button>
           {saved && <span className="text-sm text-success">✓ Salvo</span>}
@@ -191,24 +205,24 @@ function PasswordForm() {
     announce('Senha alterada.', 'success')
   })
   return (
-    <section aria-labelledby="password-title" className="rounded-[var(--radius-lg)] bg-surface p-6">
-      <h2 id="password-title" className="mb-5 text-2xl font-semibold">
+    <section aria-labelledby="password-title">
+      <h2 id="password-title" className={cn(sectionTitle, 'mb-5')}>
         Alterar senha
       </h2>
-      <form onSubmit={onSubmit} noValidate className="grid gap-5 sm:grid-cols-2">
+      <form onSubmit={onSubmit} noValidate className="grid gap-5 lg:max-w-[calc(50%-14px)]">
         {form.errors._form && !form.errors.currentPassword && !form.errors.newPassword && (
-          <p id={form.formErrorId} tabIndex={-1} role="alert" className="rounded-[var(--radius-sm)] bg-danger/15 p-3 text-sm text-danger sm:col-span-2">
+          <p id={form.formErrorId} tabIndex={-1} role="alert" className={formError}>
             {form.errors._form}
           </p>
         )}
-        <Field id={form.fieldId('currentPassword')} label="Senha atual" error={form.errors.currentPassword}>
-          {(a) => <Input {...a} {...form.bind('currentPassword')} type="password" autoComplete="current-password" />}
+        <Field id={form.fieldId('currentPassword')} label="Senha atual" error={form.errors.currentPassword} className={accountField}>
+          {(a) => <PasswordField {...a} {...form.bind('currentPassword')} autoComplete="current-password" className={accountInput} />}
         </Field>
-        <Field id={form.fieldId('newPassword')} label="Nova senha" error={form.errors.newPassword} hint="Mínimo de 8 caracteres, com letra e número.">
-          {(a) => <Input {...a} {...form.bind('newPassword')} type="password" autoComplete="new-password" />}
+        <Field id={form.fieldId('newPassword')} label="Nova senha" error={form.errors.newPassword} hint="Mínimo de 8 caracteres, com letra e número." className={accountField}>
+          {(a) => <PasswordField {...a} {...form.bind('newPassword')} autoComplete="new-password" className={accountInput} />}
         </Field>
-        <div className="sm:col-span-2">
-          <Button type="submit" loading={change.isPending}>
+        <div className="pt-2">
+          <Button type="submit" className={accountButton} loading={change.isPending}>
             Alterar senha
           </Button>
         </div>

@@ -1,7 +1,8 @@
 import { Outlet, createRootRouteWithContext } from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Header } from '@/components/layout/header'
+import { BottomNav, Header } from '@/components/layout/header'
+import { RealtimeIndicator } from '@/components/layout/realtime-indicator'
 import { Footer } from '@/components/layout/footer'
 import { NotFound } from '@/components/route-states'
 import { Toaster } from '@/components/ui/toaster'
@@ -23,14 +24,19 @@ function RootLayout() {
   }, [])
   return (
     <div className="flex min-h-dvh flex-col">
-      <a href="#conteudo" className="sr-only-focusable fixed left-4 top-4 z-[70] rounded-md bg-primary px-4 py-2 font-semibold">
+      <a href="#conteudo" className="sr-only-focusable fixed left-4 top-4 z-[70] rounded-[var(--radius-md)] bg-primary px-4 py-2 font-bold text-primary-foreground">
         Pular para o conteúdo
       </a>
       <Header />
-      <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
+      <main id="conteudo" tabIndex={-1} className="min-h-dvh flex-1 outline-none">
         <Outlet />
       </main>
       <Footer />
+      <BottomNav />
+      {/* No mobile não há cabeçalho: o estado do tempo real fica num ponto discreto no canto. */}
+      <div className="fixed right-1 top-1 z-30 lg:hidden">
+        <RealtimeIndicator />
+      </div>
       <Toaster />
       {MockPanel && panel && (
         <Suspense fallback={null}>

@@ -29,14 +29,14 @@ export const Category = z.enum(['art', 'collectibles', 'music', 'photography', '
 export type Category = z.infer<typeof Category>
 
 export const CATEGORY_LABEL: Record<Category, string> = {
-  art: 'Arte',
+  art: 'Arte digital',
   collectibles: 'Colecionáveis',
   music: 'Música',
   photography: 'Fotografia',
-  video: 'Vídeo',
+  video: 'Arte 3D',
   utility: 'Utilidade',
-  sport: 'Esporte',
-  'virtual-worlds': 'Mundos virtuais',
+  sport: 'Jogos',
+  'virtual-worlds': 'Generativa',
 }
 
 /* ------------------------------------------------------------------ */
@@ -191,7 +191,7 @@ export const SortOption = z.enum(['recent', 'price-asc', 'price-desc', 'popular'
 export type SortOption = z.infer<typeof SortOption>
 
 export const SORT_LABEL: Record<SortOption, string> = {
-  recent: 'Mais recentes',
+  recent: 'Listados recentemente',
   'price-asc': 'Menor preço',
   'price-desc': 'Maior preço',
   popular: 'Mais populares',
@@ -221,7 +221,15 @@ export const Paginated = <T extends z.ZodMiniType>(item: T) =>
     totalPages: z.int().check(z.nonnegative()),
   })
 
-export const CatalogPage = Paginated(NftSummary)
+/** Contagens do catálogo inteiro (independem dos filtros): alimentam "Coleções", "Rede" e a faixa de preço. */
+export const CatalogFacets = z.object({
+  categories: z.record(z.string(), z.int()),
+  networks: z.record(z.string(), z.int()),
+  maxPriceEth: EthAmount,
+})
+export type CatalogFacets = z.infer<typeof CatalogFacets>
+
+export const CatalogPage = z.extend(Paginated(NftSummary), { facets: CatalogFacets })
 export type CatalogPage = z.infer<typeof CatalogPage>
 
 export const FeaturedResponse = z.object({ items: z.array(NftSummary) })

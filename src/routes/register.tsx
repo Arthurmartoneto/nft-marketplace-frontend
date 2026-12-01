@@ -1,9 +1,16 @@
-import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useMutation } from '@tanstack/react-query'
 import * as z from 'zod/mini'
 import { RegisterInput } from '@/contracts'
 import { api } from '@/api/endpoints'
 import { AuthLayout } from '@/components/auth-layout'
+import { PasswordInput } from '@/components/auth/password-input'
+import { SocialLogin } from '@/components/auth/social-login'
+import { authField, authInput, authSubmit } from '@/components/auth/styles'
+import { cn } from '@/lib/utils'
+
+/** Dica do campo em corpo menor, para caber no cartão sem competir com os placeholders. */
+const fieldWithHint = cn(authField, '[&>p]:text-xs')
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -35,35 +42,35 @@ function RegisterPage() {
   })
 
   return (
-    <AuthLayout title="Criar conta" subtitle="Bem-vindo(a)! Preencha os dados abaixo para começar a colecionar.">
-      <form onSubmit={onSubmit} noValidate className="space-y-5">
+    <AuthLayout
+      mode="register"
+      title="Criar perfil de colecionador"
+      helper="Crie seu perfil de colecionador e conecte uma carteira quando quiser."
+      redirect={search.redirect}
+    >
+      <form onSubmit={onSubmit} noValidate className="space-y-3" aria-describedby={form.errors._form ? form.formErrorId : undefined}>
         {form.errors._form && (
           <p id={form.formErrorId} tabIndex={-1} role="alert" className="rounded-[var(--radius-sm)] bg-danger/15 p-3 text-sm text-danger">
             {form.errors._form}
           </p>
         )}
-        <Field id={form.fieldId('name')} label="Nome" error={form.errors.name}>
-          {(a) => <Input {...a} {...form.bind('name')} autoComplete="name" placeholder="Seu nome" />}
+        <Field id={form.fieldId('name')} label="Nome" error={form.errors.name} className={authField}>
+          {(a) => <Input {...a} {...form.bind('name')} autoComplete="name" placeholder="Nome" className={authInput} />}
         </Field>
-        <Field id={form.fieldId('username')} label="Nome de usuário" error={form.errors.username} hint="Letras minúsculas, números e _ (3 a 24).">
-          {(a) => <Input {...a} {...form.bind('username')} autoComplete="username" placeholder="ex.: ana_ribeiro" />}
+        <Field id={form.fieldId('username')} label="Nome de usuário" error={form.errors.username} hint="Letras minúsculas, números e _ (3 a 24)." className={fieldWithHint}>
+          {(a) => <Input {...a} {...form.bind('username')} autoComplete="username" placeholder="Nome de usuário" className={authInput} />}
         </Field>
-        <Field id={form.fieldId('email')} label="E-mail" error={form.errors.email}>
-          {(a) => <Input {...a} {...form.bind('email')} type="email" autoComplete="email" placeholder="voce@exemplo.com" />}
+        <Field id={form.fieldId('email')} label="E-mail" error={form.errors.email} className={authField}>
+          {(a) => <Input {...a} {...form.bind('email')} type="email" autoComplete="email" placeholder="Digite seu e-mail" className={authInput} />}
         </Field>
-        <Field id={form.fieldId('password')} label="Senha" error={form.errors.password} hint="Mínimo de 8 caracteres, com letra e número.">
-          {(a) => <Input {...a} {...form.bind('password')} type="password" autoComplete="new-password" placeholder="Crie uma senha" />}
+        <Field id={form.fieldId('password')} label="Senha" error={form.errors.password} hint="Mínimo de 8 caracteres, com letra e número." className={fieldWithHint}>
+          {(a) => <PasswordInput {...a} {...form.bind('password')} autoComplete="new-password" placeholder="Senha" className={authInput} />}
         </Field>
-        <Button type="submit" className="w-full" loading={register.isPending}>
+        <Button type="submit" className={cn(authSubmit, 'mt-6')} loading={register.isPending}>
           Criar conta
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm text-muted">
-        Já tem conta?{' '}
-        <Link to="/login" search={{ redirect: search.redirect, reason: undefined }} className="font-semibold text-accent hover:underline">
-          Entrar
-        </Link>
-      </p>
+      <SocialLogin />
     </AuthLayout>
   )
 }
