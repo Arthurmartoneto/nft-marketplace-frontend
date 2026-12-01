@@ -46,7 +46,7 @@ function CartPage() {
     return (
       <div className="mx-auto max-w-[1200px]">
         <MobileTopBar title="Carrinho de NFTs" />
-        <div className="px-6">
+        <div className="lg:max-[1247px]:px-6">
           <Breadcrumb current="Carrinho" />
         </div>
         <section className="mx-auto flex max-w-xl flex-col items-center gap-5 px-6 py-16 text-center lg:py-24">
@@ -62,7 +62,7 @@ function CartPage() {
   const lines = new Map(quote.data?.lines.map((l) => [l.itemId, l]))
   const blocked = !!quote.data && !quote.data.valid
   return (
-    <div className="mx-auto max-w-[1200px] lg:px-6 lg:pb-16 min-[1248px]:px-0">
+    <div className="mx-auto max-w-[1200px] lg:pb-16 lg:max-[1247px]:px-6">
       <MobileTopBar title="Carrinho de NFTs" />
       <Breadcrumb current="Carrinho" />
       <h1 className="sr-only">Carrinho</h1>
@@ -343,7 +343,7 @@ function AlsoViewed({ excludeIds }: { excludeIds: string[] }) {
 
 function CartSkeleton() {
   return (
-    <div className="mx-auto max-w-[1200px] lg:px-6 lg:pb-16 min-[1248px]:px-0" aria-busy="true" aria-label="Carregando carrinho">
+    <div className="mx-auto max-w-[1200px] lg:pb-16 lg:max-[1247px]:px-6" aria-busy="true" aria-label="Carregando carrinho">
       <MobileTopBar title="Carrinho de NFTs" />
       <Breadcrumb current="Carrinho" />
       <div className={LAYOUT}>

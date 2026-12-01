@@ -206,6 +206,8 @@ export function BottomNav() {
     <>
       {/* Reserva o espaço da barra fixa para o conteúdo não ficar atrás dela. */}
       <div className="h-28 md:hidden" aria-hidden />
+      {/* Tablet: sem barra inferior nem rodapé, o conteúdo terminava colado na borda da tela. */}
+      <div className="hidden h-12 md:block lg:hidden" aria-hidden />
       <nav
         aria-label="Navegação"
         className="fixed inset-x-0 bottom-0 z-30 flex h-[88px] items-center justify-between rounded-t-[40px] bg-surface px-8 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(0_0_0/0.45)] md:hidden"

@@ -113,7 +113,7 @@ function OrderView({ order }: { order: Order }) {
           <div>
             {confirmed && order.txHash ? (
               <>
-                <dt className="font-bold">ID da transação</dt>
+                <dt className="whitespace-nowrap font-bold">ID da transação</dt>
                 <dd className="whitespace-nowrap" title={order.txHash}>
                   {shortAddress(order.txHash)}
                 </dd>
@@ -141,7 +141,12 @@ function OrderView({ order }: { order: Order }) {
           <div className="border-l border-primary pl-4">
             <dt className="font-bold">Carteira</dt>
             <dd>
-              <span className="whitespace-nowrap">{shortAddress(order.walletAddress)}</span> <span className="whitespace-nowrap">· {NETWORK_LABEL[order.network]}</span>
+              {/* Endereço e rede em linhas próprias: lado a lado não cabem na faixa e o "·" ficava órfão na quebra. */}
+              <span className="block whitespace-nowrap">{shortAddress(order.walletAddress)}</span>
+              <span className="block whitespace-nowrap">
+                <span className="sr-only">· </span>
+                {NETWORK_LABEL[order.network]}
+              </span>
             </dd>
           </div>
         </dl>
@@ -202,7 +207,7 @@ function OrderView({ order }: { order: Order }) {
             </dl>
 
             {confirmed && order.explorerUrl && (
-              <Button asChild className="h-12 max-w-full whitespace-normal px-4 text-base">
+              <Button asChild className="h-12 max-w-full whitespace-normal px-4 text-sm sm:text-base">
                 <a href={order.explorerUrl} target="_blank" rel="noopener noreferrer">
                   Ver no explorador (simulado) <ExternalLink aria-hidden />
                   <span className="sr-only">(abre em nova aba)</span>

@@ -244,6 +244,15 @@ function WalletStep({
   const disconnect = useMutation({ mutationFn: ({ id, c }: { id: string; c: string }) => api.wallets.disconnect(id, c) })
   const [stepError, setStepError] = useState<string | null>(null)
 
+  // Sem escolha prévia, a carteira principal (e a primeira rede dela) já vem selecionada: um passo a menos até conectar.
+  const items = wallets.data?.items
+  useEffect(() => {
+    if (walletId || !items?.length) return
+    const preferred = items.find((w) => w.role === 'primary') ?? items[0]!
+    onSelect(preferred.id, preferred.networks[0] ?? null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao carregar a lista; onSelect muda a cada render
+  }, [items, walletId])
+
   if (wallets.isPending)
     return (
       <div className="space-y-4" aria-busy="true" aria-label="Carregando carteiras">
@@ -497,7 +506,7 @@ function ReviewStep({
           <div className={CARD}>
             <dt className="flex items-center justify-between gap-3 font-bold">
               Colecionador
-              <Button variant="link" size="sm" className="min-h-11 lg:min-h-0" onClick={() => onEdit(0)}>
+              <Button variant="link" size="sm" className="min-h-11 px-0 lg:min-h-0" onClick={() => onEdit(0)}>
                 Editar
               </Button>
             </dt>
@@ -510,7 +519,7 @@ function ReviewStep({
           <div className={CARD}>
             <dt className="flex items-center justify-between gap-3 font-bold">
               Pagamento
-              <Button variant="link" size="sm" className="min-h-11 lg:min-h-0" onClick={() => onEdit(1)}>
+              <Button variant="link" size="sm" className="min-h-11 px-0 lg:min-h-0" onClick={() => onEdit(1)}>
                 Alterar
               </Button>
             </dt>

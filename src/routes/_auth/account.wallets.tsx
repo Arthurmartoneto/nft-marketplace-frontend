@@ -63,19 +63,19 @@ function WalletsPage() {
             return (
               <section key={role} aria-labelledby={`wallet-${role}`} data-testid={`wallet-${role}`}>
                 <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <h2 id={`wallet-${role}`} className={sectionTitle}>
-                      {ROLE_LABEL[role]}
-                    </h2>
-                    {role === 'primary' && (
-                      <p className="mt-1 text-[13px] tracking-wide text-muted">Estas carteiras ficam disponíveis no pagamento e para receber NFTs comprados.</p>
-                    )}
-                  </div>
-                  <Button variant="link" className="-my-2.5 min-h-11 shrink-0 text-base tracking-wide" onClick={(e) => edit(e, role, w)}>
+                  <h2 id={`wallet-${role}`} className={cn(sectionTitle, 'min-w-0')}>
+                    {ROLE_LABEL[role]}
+                  </h2>
+                  {/* px-0: o tamanho padrão do botão recolocava 24 px laterais e o link não encostava na margem direita. */}
+                  <Button variant="link" className="-my-2.5 min-h-11 shrink-0 px-0 text-base tracking-wide" onClick={(e) => edit(e, role, w)}>
                     {w ? 'Editar' : 'Cadastrar'}
                     <span className="sr-only"> {ROLE_LABEL[role].toLowerCase()}</span>
                   </Button>
                 </div>
+                {/* Fora da linha do título: ao lado do link, no mobile, o texto quebrava em quatro linhas estreitas. */}
+                {role === 'primary' && (
+                  <p className="mt-1 text-[13px] tracking-wide text-muted">Estas carteiras ficam disponíveis no pagamento e para receber NFTs comprados.</p>
+                )}
                 {w ? (
                   <dl className="mt-5 grid gap-x-7 gap-y-5 lg:grid-cols-2">
                     <div>

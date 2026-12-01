@@ -234,7 +234,7 @@ function NftView({ nft }: { nft: NftDetail }) {
               </Tabs.Trigger>
               {/* O contrato não tem avaliações: a aba mostra o que existe de fato, as curtidas. */}
               <Tabs.Trigger value="likes" className={tab}>
-                Curtidas de colecionadores ({nft.likes})
+                Curtidas<span className="max-sm:sr-only"> de colecionadores</span> ({nft.likes})
               </Tabs.Trigger>
             </Tabs.List>
 

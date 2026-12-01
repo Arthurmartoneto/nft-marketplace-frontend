@@ -19,7 +19,7 @@ export function MobileTopBar({ title, action, fallback = '/' }: { title?: string
       >
         <ChevronLeft className="size-5" aria-hidden />
       </button>
-      {title && <p className="flex-1 truncate text-center text-xl font-bold" aria-hidden>{title}</p>}
+      {title && <p className="flex-1 truncate text-center text-lg font-bold" aria-hidden>{title}</p>}
       <div className="grid min-w-9 shrink-0 place-items-center">{action}</div>
     </div>
   )

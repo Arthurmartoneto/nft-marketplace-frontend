@@ -89,7 +89,7 @@ export function LineItems({ lines, variant = 'strip', ...props }: { lines: Quote
         <li
           key={l.itemId}
           className={cn(
-            'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]',
+            'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] lg:gap-x-2',
             variant === 'strip' && 'overflow-hidden rounded-2xl bg-surface pr-3 lg:rounded-none',
             l.status !== 'ok' && 'ring-2 ring-warning',
           )}
@@ -116,7 +116,7 @@ export function LineItems({ lines, variant = 'strip', ...props }: { lines: Quote
             (x {l.quantity})<span className="sr-only"> unidades</span>
           </p>
           <div className="text-right">
-            <p className="whitespace-nowrap text-lg font-bold text-accent">{formatEth(l.lineTotalEth, 6)}</p>
+            <p className="whitespace-nowrap font-bold text-accent sm:text-lg">{formatEth(l.lineTotalEth, 6)}</p>
             {l.quantity > 1 && <p className="whitespace-nowrap text-xs text-muted">{formatEth(l.unitPriceEth)} cada</p>}
           </div>
         </li>
