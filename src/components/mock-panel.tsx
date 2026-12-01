@@ -29,7 +29,7 @@ export default function MockPanel() {
         <button
           type="button"
           // Mobile: aba só com o ícone, da largura da margem lateral (24 px), para não cobrir o conteúdo.
-          className="fixed left-0 top-1/2 z-50 flex h-11 w-6 items-center justify-center gap-2 rounded-r-[10px] border border-l-0 border-primary/60 bg-background/95 text-accent shadow-lg hover:bg-surface lg:bottom-4 lg:left-4 lg:top-auto lg:h-auto lg:w-auto lg:rounded-full lg:border-l lg:px-4 lg:py-2 lg:text-sm lg:font-bold lg:text-foreground"
+          className="fixed bottom-36 left-0 z-50 flex h-11 w-6 items-center justify-center gap-2 rounded-r-[10px] border border-l-0 border-primary/60 bg-background/95 text-accent shadow-lg hover:bg-surface lg:bottom-4 lg:left-4 lg:top-auto lg:h-auto lg:w-auto lg:rounded-full lg:border-l lg:px-4 lg:py-2 lg:text-sm lg:font-bold lg:text-foreground"
           data-testid="mock-panel-trigger"
         >
           <FlaskConical className="size-3.5 shrink-0 lg:size-4" aria-hidden />
