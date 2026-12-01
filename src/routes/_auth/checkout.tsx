@@ -301,15 +301,17 @@ function WalletStep({
 
   return (
     <div className="space-y-7">
-      <fieldset className="relative">
-        <legend className="mb-3 pr-36 font-bold">Carteira</legend>
-        <Link
-          to="/account/wallets"
-          search={{ returnTo: '/checkout' }}
-          className="absolute right-0 top-0 -mt-2.5 flex min-h-11 items-center text-sm font-bold text-accent underline-offset-4 hover:underline"
-        >
-          Trocar carteira
-        </Link>
+      <fieldset>
+        {/* A legenda nomeia o grupo; o título visível divide a linha com "Trocar carteira" (um link absoluto sobre o fieldset caía em cima do cartão). */}
+        <legend className="sr-only">Carteira</legend>
+        <div className="mb-2 flex items-center justify-between gap-4">
+          <p className="font-bold" aria-hidden>
+            Carteira
+          </p>
+          <Link to="/account/wallets" search={{ returnTo: '/checkout' }} className="flex min-h-11 items-center text-sm font-bold text-accent underline-offset-4 hover:underline">
+            Trocar carteira
+          </Link>
+        </div>
         <div className="grid gap-3">
           {list.map((w) => (
             <WalletOption key={w.id} wallet={w} checked={w.id === walletId} onChange={() => onSelect(w.id, network && w.networks.includes(network) ? network : (w.networks[0] ?? null))} />
