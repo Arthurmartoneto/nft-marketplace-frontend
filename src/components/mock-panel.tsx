@@ -28,11 +28,12 @@ export default function MockPanel() {
       <DialogTrigger asChild>
         <button
           type="button"
-          className="fixed left-0 top-1/2 z-50 flex items-center gap-2 rounded-r-full border border-l-0 border-primary/60 bg-background/95 px-3 py-2 text-xs font-bold shadow-lg hover:bg-surface lg:bottom-4 lg:left-4 lg:top-auto lg:rounded-full lg:border-l lg:px-4 lg:text-sm"
+          // Mobile: aba só com o ícone, da largura da margem lateral (24 px), para não cobrir o conteúdo.
+          className="fixed left-0 top-1/2 z-50 flex h-11 w-6 items-center justify-center gap-2 rounded-r-[10px] border border-l-0 border-primary/60 bg-background/95 text-accent shadow-lg hover:bg-surface lg:bottom-4 lg:left-4 lg:top-auto lg:h-auto lg:w-auto lg:rounded-full lg:border-l lg:px-4 lg:py-2 lg:text-sm lg:font-bold lg:text-foreground"
           data-testid="mock-panel-trigger"
         >
-          <FlaskConical className="size-4" aria-hidden />
-          Cenário: {SCENARIOS.find((s) => s.id === getScenarioId())?.label}
+          <FlaskConical className="size-3.5 shrink-0 lg:size-4" aria-hidden />
+          <span className="max-lg:sr-only">Cenário: {SCENARIOS.find((s) => s.id === getScenarioId())?.label}</span>
         </button>
       </DialogTrigger>
       <DialogContent title="Cenários simulados" description="Dados e falhas vêm do MSW. Troque o cenário ou restaure o estado inicial.">

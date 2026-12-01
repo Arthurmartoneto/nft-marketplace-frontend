@@ -5,7 +5,6 @@ import { RegisterInput } from '@/contracts'
 import { api } from '@/api/endpoints'
 import { AuthLayout } from '@/components/auth-layout'
 import { PasswordInput } from '@/components/auth/password-input'
-import { SocialLogin } from '@/components/auth/social-login'
 import { authField, authInput, authSubmit } from '@/components/auth/styles'
 import { cn } from '@/lib/utils'
 
@@ -70,7 +69,6 @@ function RegisterPage() {
           Criar conta
         </Button>
       </form>
-      <SocialLogin redirect={search.redirect} />
     </AuthLayout>
   )
 }

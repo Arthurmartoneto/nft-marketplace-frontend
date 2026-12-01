@@ -53,17 +53,18 @@ export function seedNfts(): NftDetail[] {
     const editionCount = between(rng, 1, 3)
     const basePrice = between(rng, 8, 2400) // em milésimos de ETH
     const editions: Edition[] = Array.from({ length: editionCount }, (_, e) => {
-      const supply = [1, 10, 50][e] ?? 10
+      // Tiragens do layout (1/10, 1/50, aberta): toda obra permite escolher mais de uma unidade.
+      const supply = [10, 50, 200][e] ?? 10
       const drawn = between(rng, e === 0 ? 0 : 1, supply) // mantém a sequência do PRNG
-      // Edição única esgotada só no nft-007 (fixture de "edição indisponível") e a cada 6º NFT.
-      const available = e === 0 ? (n === 7 || n % 6 === 0 ? 0 : 1) : drawn
+      // 1ª edição esgotada só no nft-007 (fixture de "edição indisponível") e a cada 6º NFT; nas demais, de 2 a 7 unidades.
+      const available = e === 0 ? (n === 7 || n % 6 === 0 ? 0 : 2 + (n % 6)) : drawn
       return {
         id: `${id}-ed${e + 1}`,
-        name: ['Original', 'Edição limitada', 'Edição aberta'][e] ?? `Edição ${e + 1}`,
+        name: ['1/10', '1/50', 'Aberta'][e] ?? `Edição ${e + 1}`,
         priceEth: milli(Math.max(1, Math.round(basePrice / (e + 1) ** 1.6))),
         supply,
         available,
-        maxPerOrder: Math.min(supply, [1, 5, 10][e] ?? 5),
+        maxPerOrder: Math.min(supply, [5, 5, 10][e] ?? 5),
       }
     })
     const avail = editions.filter((e) => e.available > 0)

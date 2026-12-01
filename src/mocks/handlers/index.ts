@@ -14,8 +14,6 @@ import {
   PAGE_SIZE,
   PasswordInput,
   PasswordResetInput,
-  SOCIAL_PROVIDER_LABEL,
-  SocialLoginInput,
   ProfileInput,
   QuoteInput,
   RegisterInput,
@@ -117,29 +115,6 @@ const auth = [
     return new Response(null, { status: 202 })
   }),
 
-  /** Login social simulado: encontra ou cria a conta de demonstração do provedor e abre a mesma sessão do login. */
-  r.post('/auth/social', async (ctx) => {
-    const { provider } = await ctx.body(SocialLoginInput)
-    const id = `user-social-${provider}`
-    if (!db().users[id]) {
-      db().users[id] = {
-        user: {
-          id,
-          name: `Colecionador ${SOCIAL_PROVIDER_LABEL[provider]}`,
-          username: `colecionador_${provider}`,
-          email: `${provider}@social.nftmarket.test`,
-          bio: '',
-          avatarUrl: null,
-        },
-        salt: randomId('salt'),
-        // Sem senha local: nenhum hash PBKDF2 é vazio, então esta conta só entra pelo provedor.
-        passwordHash: '',
-      }
-      db().favorites[id] = []
-      db().wallets[id] = []
-    }
-    return ok(openSession(id))
-  }),
 ]
 
 /* ------------------------------ Catálogo ------------------------------ */

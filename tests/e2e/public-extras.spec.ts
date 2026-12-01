@@ -151,9 +151,9 @@ test.describe('Rodapé', () => {
     ] as const)
       await expect(footer.getByRole('navigation', { name: 'Central de ajuda' }).getByRole('link', { name, exact: true })).toHaveAttribute('href', `/learn#${hash}`)
 
-    await expect(footer.getByRole('link', { name: 'Denunciar item' })).toHaveAttribute('href', /^mailto:contato@email\.com\?subject=/)
-    await expect(footer.getByRole('link', { name: 'contato@email.com' })).toHaveAttribute('href', 'mailto:contato@email.com')
-    await expect(footer.getByRole('link', { name: '+55 11 4002 8922' })).toHaveAttribute('href', 'tel:+551140028922')
+    await expect(footer.getByRole('link', { name: 'Denunciar item' })).toHaveAttribute('href', /^mailto:arthurcalorio@gmail.com\?subject=/)
+    await expect(footer.getByRole('link', { name: 'arthurcalorio@gmail.com' })).toHaveAttribute('href', 'mailto:arthurcalorio@gmail.com')
+    await expect(footer.getByRole('link', { name: '+55 61 99878-0905' })).toHaveAttribute('href', 'tel:+5561998780905')
 
     const account = footer.getByRole('navigation', { name: 'Meu perfil' })
     await expect(account.getByRole('link', { name: 'Minha coleção' })).toHaveAttribute('href', '/account/activity')

@@ -130,14 +130,6 @@ export type RegisterInput = z.infer<typeof RegisterInput>
 export const PasswordResetInput = z.object({ email: z.email('E-mail inválido') })
 export type PasswordResetInput = z.infer<typeof PasswordResetInput>
 
-/** Login social simulado: o servidor encontra ou cria a conta de demonstração do provedor. */
-export const SocialProvider = z.enum(['google', 'facebook'])
-export type SocialProvider = z.infer<typeof SocialProvider>
-
-export const SOCIAL_PROVIDER_LABEL: Record<SocialProvider, string> = { google: 'Google', facebook: 'Facebook' }
-
-export const SocialLoginInput = z.object({ provider: SocialProvider })
-export type SocialLoginInput = z.infer<typeof SocialLoginInput>
 
 export const ProfileInput = z.object({
   name: RegisterInput.shape.name,

@@ -33,7 +33,6 @@ Base: `VITE_API_URL`. Autenticação: `Authorization: Bearer <token>`. Carrinho 
 | `POST /auth/login` | — | `LoginInput` | `Session` | 401 `INVALID_CREDENTIALS` |
 | `GET /auth/session` | sim | — | `Session` | 401 `SESSION_EXPIRED`/`SESSION_INVALID` |
 | `POST /auth/logout` | — | — | 204 | — |
-| `POST /auth/social` | — | `SocialLoginInput` (`{ provider: 'google' \| 'facebook' }`) | `Session` da conta de demonstração do provedor (criada no 1º acesso, sem carteiras) | 422 |
 | `POST /auth/password-reset` | — | `PasswordResetInput` (`{ email }`) | 202 sempre, exista ou não a conta (nenhum e-mail é enviado) | 422 campo `email` |
 | `GET /nfts?q&category*&network&minPrice&maxPrice&available&sort&page` | — | — | `CatalogPage` (12/pág., com `facets`: contagens por coleção e rede e preço máximo) | 422 parâmetros, 503 transitório |
 | `GET /nfts/featured` | — | — | `{ items: NftSummary[] }` | 503 |
@@ -168,7 +167,8 @@ A interface segue o Figma do desafio (página "Marketplace de NFTs", marca **Kur
 **Composição**
 
 - **Desktop**: cabeçalho com navegação central e sublinhado no item ativo, hero, filtros na lateral (coleções e redes com contagem, faixa de preço deslizante), abas, grade de 3 colunas, paginação numerada, promoções, "Diário da Cunhagem" e rodapé completo.
-- **Mobile**: sem cabeçalho nem rodapé, como nos frames. Busca e botão de filtros no topo, grade de 2 colunas desencontradas e barra de navegação inferior. Telas de compra têm botão de voltar e barra de ação fixa.
+- **Tablet e janelas estreitas (768–1023 px)**: cabeçalho compacto com logo, busca, carrinho, conta e menu hambúrguer; sem barra inferior. O Figma não tem frame para essa faixa.
+- **Mobile (< 768 px)**: barra superior só com logo e menu hambúrguer nas telas com barra inferior (o Figma não tem cabeçalho no mobile; o menu foi acrescentado para dar acesso a Criadores, Aprenda e conta). Sem rodapé, como nos frames. Busca e botão de filtros no topo, grade de 2 colunas desencontradas e barra de navegação inferior. Telas de compra têm botão de voltar e barra de ação fixa.
 - **Login e cadastro** são um modal sobre a página inicial no Figma. Aqui continuam sendo rotas (`/login`, `/register`), porque o retorno ao fluxo anterior e a expiração de sessão dependem da URL; a página renderiza o mesmo cartão, centralizado.
 
 **Desvios, e por quê**
@@ -180,7 +180,7 @@ A interface segue o Figma do desafio (página "Marketplace de NFTs", marca **Kur
 - **Abas do catálogo**: "Novos lançamentos" e "Em alta" aplicam a ordenação correspondente (`sort=recent` e `sort=popular`); não são coleções separadas.
 - **Pagamento**: o Figma mostra um formulário único. O fluxo em etapas (dados → carteira e rede → revisão) foi mantido, porque o enunciado pede revisão antes do envio e nova confirmação quando preço ou estoque mudam.
 - **Carteiras**: o formulário abre em diálogo (foco preso e devolvido ao gatilho), não embutido na página como no Figma.
-- **Ícones**: lucide-react, os mais próximos dos glifos do Figma. Os ícones de redes sociais e de login social são marcas neutras, não os logotipos.
+- **Ícones**: lucide-react, os mais próximos dos glifos do Figma. Os ícones de redes sociais são marcas neutras, não os logotipos.
 - **Contraste**: todos os textos usam `#F5F1EB`, `#CFB28C`, `#B39463` ou `#E89B55` sobre os fundos escuros (≥ 6:1). As cores de borda do Figma não são usadas em texto.
 
 **Decisões de UX**
@@ -192,7 +192,8 @@ A interface segue o Figma do desafio (página "Marketplace de NFTs", marca **Kur
 - Botões têm transição e feedback de pressionado; tudo respeita `prefers-reduced-motion`.
 - **Área pública sem controles mortos**: "Criadores" (`/creators`, `GET /artists`) lista os artistas e abre o catálogo filtrado pelo nome; "Aprenda" (`/learn`) é o guia do aplicativo, com âncoras (`#propriedade`, `#criadores`, `#atributos`, `#carteira`, `#comprar`, `#politica`, `#ajuda`) usadas pelo "Diário da Cunhagem" e pela central de ajuda do rodapé. No rodapé, contato usa `mailto:`/`tel:`, as redes sociais abrem o compartilhamento do site (Facebook, X, LinkedIn) ou a plataforma (Instagram, YouTube) em nova aba, e a newsletter grava a inscrição no servidor simulado (`POST /newsletter`; nenhum e-mail é enviado, e a tela diz isso). No detalhe, "Compartilhar este NFT" usa `navigator.share` ou copia o link. No mobile, o botão central da barra inferior leva à busca e o coração à lista de interesse.
 - **Conta e acesso sem controles mortos**: o menu "Meu perfil" leva a **Atividade** (`/account/activity`, histórico de `GET /orders` com estado em texto e link para o recibo), **Lista de interesse** (`/account/watchlist`, favoritos carregados pela query do detalhe, com remoção otimista), **Ofertas** (`/account/offers`, cupons de `GET /coupons` com "Copiar código"; lances entre colecionadores não existem nesta versão), **Arquivos baixados** (`/account/downloads`, recibo `.txt` dos pedidos confirmados, gerado no navegador com os valores do snapshot, sem recálculo) e **Suporte** (`/learn#ajuda`). "Remover" avatar chama `DELETE /me/avatar`.
-- **Simulados, e a tela diz isso**: o **login social** (`POST /auth/social`) entra numa conta de demonstração por provedor e segue o mesmo caminho do login por senha (`startSession`: token, merge do carrinho de visitante, socket, retorno ao `redirect`); essa conta não tem senha local. **"Esqueceu a senha?"** abre um diálogo que registra o pedido (`POST /auth/password-reset`, 202 sem revelar se a conta existe), avisa que nenhum e-mail é enviado e oferece as contas fictícias do README para preencher o login.
+- **Login social**: os botões "Continuar com Google/Facebook" do Figma não foram incluídos, porque não há provedor real por trás.
+- **Simulado, e a tela diz isso**: **"Esqueceu a senha?"** abre um diálogo que registra o pedido (`POST /auth/password-reset`, 202 sem revelar se a conta existe), avisa que nenhum e-mail é enviado e oferece as contas fictícias do README para preencher o login.
 
 ## Performance
 

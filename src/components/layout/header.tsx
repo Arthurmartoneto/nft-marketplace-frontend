@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { Heart, Home, LogIn, LogOut, Search, ShoppingCart, User } from 'lucide-react'
+import { Heart, Home, LogIn, LogOut, Menu, Search, ShoppingCart, User } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { useCart } from '@/features/cart'
 import { logout, useSession } from '@/session/session'
@@ -66,12 +66,55 @@ function focusCatalogSearch(tries = 30) {
 const navItem = 'relative flex h-[45px] items-start pt-1 text-base transition-colors hover:text-accent'
 const navActive = 'font-bold text-accent after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary'
 
-/** Cabeçalho do desktop. No mobile o layout não tem cabeçalho: a navegação fica na barra inferior. */
+/** Telas de compra e de acesso têm a própria barra no celular (voltar + título), sem cabeçalho nem barra inferior. */
+function useHasOwnMobileChrome() {
+  const section = useSection()
+  const path = useRouterState({ select: (s) => s.location.pathname })
+  return section === 'mercado' || path === '/login' || path === '/register'
+}
+
+/** Botão hambúrguer + menu lateral (Radix Dialog carregado sob demanda). */
+function MenuButton({ className }: { className?: string }) {
+  const { user } = useSession()
+  const doLogout = useLogout()
+  const [open, setOpen] = useState(false)
+  const [trigger, setTrigger] = useState<HTMLElement | null>(null)
+  return (
+    <>
+      <button
+        type="button"
+        className={cn('grid size-11 place-items-center rounded-full transition-colors hover:text-accent', className)}
+        aria-label="Abrir menu"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={(e) => {
+          setTrigger(e.currentTarget)
+          setOpen(true)
+        }}
+      >
+        <Menu className="size-6" aria-hidden />
+      </button>
+      {trigger && (
+        <Suspense fallback={null}>
+          <MobileMenu open={open} onOpenChange={setOpen} returnFocusTo={trigger} user={user} onLogout={doLogout} />
+        </Suspense>
+      )}
+    </>
+  )
+}
+
+/**
+ * Cabeçalho em três composições:
+ * - desktop (≥ 1024 px): navegação completa, como no layout;
+ * - tablet / janela estreita (768–1023 px): logo, busca, carrinho, conta e menu hambúrguer, sem barra inferior;
+ * - celular (< 768 px): logo e menu hambúrguer nas telas com barra inferior; as demais têm a própria barra.
+ */
 export function Header() {
   const { user, isLoading } = useSession()
   const doLogout = useLogout()
   const navigate = useNavigate()
   const section = useSection()
+  const ownMobileChrome = useHasOwnMobileChrome()
 
   const focusSearch = async () => {
     await navigate({ to: '/', search: (prev) => prev, hash: 'catalogo' })
@@ -79,12 +122,12 @@ export function Header() {
   }
 
   return (
-    <header className="hidden px-6 lg:block min-[1248px]:px-0">
-      <div className="mx-auto flex h-[69px] max-w-[1200px] items-end justify-between border-b border-line pt-6">
-        <div className="flex h-[45px] w-56 items-center">
+    <header className={cn('px-6 md:block min-[1248px]:px-0', ownMobileChrome && 'max-md:hidden')}>
+      <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between border-b border-line lg:h-[69px] lg:items-end lg:pt-6">
+        <div className="flex h-[45px] items-center lg:w-56">
           <Logo />
         </div>
-        <nav aria-label="Principal" className="flex gap-10">
+        <nav aria-label="Principal" className="hidden gap-10 lg:flex">
           <Link to="/" className={cn(navItem, section === 'inicio' && navActive)} aria-current={section === 'inicio' ? 'page' : undefined}>
             Início
           </Link>
@@ -98,7 +141,8 @@ export function Header() {
             Aprenda
           </Link>
         </nav>
-        <div className="flex h-[45px] w-56 items-center justify-end gap-2">
+        {/* No celular, busca, carrinho e conta ficam na barra inferior: aqui sobra só o menu. */}
+        <div className="flex h-[45px] items-center justify-end gap-2 max-md:[&>:not(:last-child)]:hidden lg:w-56">
           <RealtimeIndicator />
           <button type="button" onClick={focusSearch} aria-label="Ir para a busca" className="grid size-11 place-items-center rounded-full transition-colors hover:text-accent">
             <Search className="size-6" aria-hidden />
@@ -131,6 +175,7 @@ export function Header() {
               <LogIn className="size-5" aria-hidden /> Entrar
             </Link>
           )}
+          <MenuButton className="lg:hidden" />
         </div>
       </div>
     </header>
@@ -138,19 +183,16 @@ export function Header() {
 }
 
 /**
- * Navegação inferior do mobile (frame "Mobile / Início"): início, lista de interesse, busca (ação central),
+ * Navegação inferior do celular (< 768 px; frame "Mobile / Início"): início, lista de interesse, busca (ação central),
  * carrinho e conta. Aparece no catálogo e na conta; telas de compra têm a própria barra de ação.
  */
 export function BottomNav() {
-  const { user } = useSession()
-  const doLogout = useLogout()
   const section = useSection()
   const navigate = useNavigate()
   const path = useRouterState({ select: (s) => s.location.pathname })
-  const [open, setOpen] = useState(false)
-  const [trigger, setTrigger] = useState<HTMLElement | null>(null)
+  const ownMobileChrome = useHasOwnMobileChrome()
 
-  if (section === 'mercado' || path === '/login' || path === '/register') return null
+  if (ownMobileChrome) return null
 
   // No mobile o campo de busca fica no topo da página inicial: navega até lá (se preciso) e foca o campo.
   const goToSearch = async () => {
@@ -163,10 +205,10 @@ export function BottomNav() {
   return (
     <>
       {/* Reserva o espaço da barra fixa para o conteúdo não ficar atrás dela. */}
-      <div className="h-28 lg:hidden" aria-hidden />
+      <div className="h-28 md:hidden" aria-hidden />
       <nav
         aria-label="Navegação"
-        className="fixed inset-x-0 bottom-0 z-30 flex h-[88px] items-center justify-between rounded-t-[40px] bg-surface px-8 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(0_0_0/0.45)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex h-[88px] items-center justify-between rounded-t-[40px] bg-surface px-8 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(0_0_0/0.45)] md:hidden"
       >
         <Link to="/" className={cn(item, section === 'inicio' && 'text-accent')} aria-label="Início" aria-current={section === 'inicio' ? 'page' : undefined}>
           <Home className={cn('size-6', section === 'inicio' && 'fill-current')} aria-hidden />
@@ -184,25 +226,11 @@ export function BottomNav() {
           <Search className="size-7" aria-hidden />
         </button>
         <CartLink className="size-12 text-secondary" />
-        <button
-          type="button"
-          className={cn(item, section === 'conta' && 'text-accent')}
-          aria-label="Abrir menu"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          onClick={(e) => {
-            setTrigger(e.currentTarget)
-            setOpen(true)
-          }}
-        >
+        {/* Rota privada: sem sessão, o guard leva ao login. O menu completo fica no hambúrguer do topo. */}
+        <Link to="/account/profile" className={cn(item, section === 'conta' && !watchlist && 'text-accent')} aria-label="Minha conta">
           <User className="size-6 fill-current" aria-hidden />
-        </button>
+        </Link>
       </nav>
-      {trigger && (
-        <Suspense fallback={null}>
-          <MobileMenu open={open} onOpenChange={setOpen} returnFocusTo={trigger} user={user} onLogout={doLogout} />
-        </Suspense>
-      )}
     </>
   )
 }

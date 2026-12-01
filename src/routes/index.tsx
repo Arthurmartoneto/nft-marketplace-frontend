@@ -52,7 +52,7 @@ function HomePage() {
     <>
       <h1 className="sr-only">Kurio — mercado de NFTs</h1>
       {/* Mobile: busca + botão de filtros no topo (frame "Mobile / Início"). */}
-      <div className={cn(container, 'flex gap-2 pt-10 lg:hidden')}>
+      <div className={cn(container, 'flex gap-2 pt-4 lg:hidden')}>
         {!isDesktop && <SearchBox id="catalog-search" value={search.q ?? ''} onChange={(text) => update({ q: text || undefined })} className="flex-1" />}
         <Dialog>
           <DialogTrigger asChild>
@@ -163,7 +163,7 @@ function Results({ search, update, showSearch }: { search: CatalogParams; update
   const page = search.page ?? 1
   const resultsRef = useRef<HTMLDivElement>(null)
   const chips = activeFilters(search)
-  const grid = 'grid grid-cols-2 gap-x-4 gap-y-8 max-lg:[&>li:nth-child(even)]:translate-y-5 lg:grid-cols-3 lg:gap-x-[34px] lg:gap-y-[50px]'
+  const grid = 'grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-3 lg:gap-x-[34px] lg:gap-y-[50px]'
 
   const goTo = (p: number) => {
     update({ page: p > 1 ? p : undefined }, { resetPage: false })

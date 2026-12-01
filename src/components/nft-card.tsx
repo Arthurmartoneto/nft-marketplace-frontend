@@ -25,7 +25,7 @@ export function NftCard({ nft, priority, className }: { nft: NftSummary; priorit
         />
       </div>
       <div className="flex flex-1 flex-col gap-2 pt-3 max-lg:px-2">
-        <h3 className="text-base leading-5">
+        <h3 className="text-base leading-5 max-lg:line-clamp-2 max-lg:min-h-10">
           <Link to="/nft/$nftId" params={{ nftId: nft.id }} className="after:absolute after:inset-0 after:content-['']">
             {nft.name}
           </Link>

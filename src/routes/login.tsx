@@ -5,7 +5,7 @@ import { LoginInput } from '@/contracts'
 import { api } from '@/api/endpoints'
 import { AuthLayout } from '@/components/auth-layout'
 import { PasswordInput } from '@/components/auth/password-input'
-import { ForgotPassword, SocialLogin } from '@/components/auth/social-login'
+import { ForgotPassword } from '@/components/auth/password-reset'
 import { authField, authInput, authSubmit } from '@/components/auth/styles'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -80,7 +80,6 @@ function LoginPage() {
           Entrar
         </Button>
       </form>
-      <SocialLogin redirect={search.redirect} />
     </AuthLayout>
   )
 }

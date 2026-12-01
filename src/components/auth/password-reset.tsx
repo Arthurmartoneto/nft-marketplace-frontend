@@ -1,98 +1,14 @@
-import { useNavigate } from '@tanstack/react-router'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { PasswordResetInput, SOCIAL_PROVIDER_LABEL, SocialProvider } from '@/contracts'
-import { isApiError } from '@/api/client'
+import { PasswordResetInput } from '@/contracts'
 import { api } from '@/api/endpoints'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Alert } from '@/components/ui/misc'
-import { announce } from '@/lib/announcer'
 import { useZodForm } from '@/lib/form'
-import { safeRedirect } from '@/lib/redirect'
-import { loginSocial } from '@/session/session'
 import { authInput } from './styles'
-
-function GoogleGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-[18px] shrink-0 text-accent" fill="currentColor" aria-hidden>
-      <path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z" />
-    </svg>
-  )
-}
-
-function FacebookGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-5 shrink-0 text-accent" fill="currentColor" aria-hidden>
-      <path d="M13.5 22v-8.5h2.6l.4-3.1h-3V8.5c0-.9.3-1.5 1.6-1.5h1.6V4.2c-.3 0-1.3-.2-2.4-.2-2.3 0-3.8 1.4-3.8 3.9v2.5H8v3.1h2.5V22z" />
-    </svg>
-  )
-}
-
-const GLYPH: Record<SocialProvider, () => React.ReactNode> = { google: GoogleGlyph, facebook: FacebookGlyph }
-
-/**
- * Divisor "Ou continue com" + botões sociais. O login social é simulado pela API
- * (`POST /auth/social`), como as carteiras: entra na conta de demonstração do provedor
- * e segue o mesmo caminho do login por senha (carrinho de visitante, socket, retorno).
- */
-export function SocialLogin({ redirect }: { redirect: string | undefined }) {
-  const navigate = useNavigate()
-  const social = useMutation({ mutationFn: loginSocial })
-  const [error, setError] = useState<string | null>(null)
-
-  const enter = async (provider: SocialProvider) => {
-    setError(null)
-    try {
-      const session = await social.mutateAsync(provider)
-      announce(`Bem-vindo(a), ${session.user.name}.`, 'success')
-      await navigate({ to: safeRedirect(redirect) })
-    } catch (e) {
-      setError(isApiError(e) ? e.message : `Não foi possível entrar com ${SOCIAL_PROVIDER_LABEL[provider]}. Tente de novo.`)
-    }
-  }
-
-  return (
-    <div className="mt-8 lg:mt-7">
-      <div className="flex items-center gap-3 lg:-mx-20">
-        <span className="h-px flex-1 bg-line" aria-hidden />
-        <p className="text-[13px]">Ou continue com</p>
-        <span className="h-px flex-1 bg-line" aria-hidden />
-      </div>
-      {error && (
-        <p role="alert" className="mt-3 rounded-[var(--radius-sm)] bg-danger/15 p-3 text-sm text-danger" data-testid="social-error">
-          {error}
-        </p>
-      )}
-      <div className="mt-3 space-y-3">
-        {SocialProvider.options.map((provider) => {
-          const Glyph = GLYPH[provider]
-          const pending = social.isPending && social.variables === provider
-          return (
-            <button
-              key={provider}
-              type="button"
-              disabled={social.isPending}
-              aria-busy={pending || undefined}
-              aria-describedby="social-note"
-              onClick={() => void enter(provider)}
-              className="flex h-11 w-full items-center justify-center gap-3 rounded-[var(--radius-md)] border border-border text-[13px] font-bold text-muted transition-colors hover:bg-surface-2/40 hover:text-accent disabled:pointer-events-none disabled:opacity-60 lg:h-10"
-            >
-              {pending ? <Loader2 className="size-[18px] shrink-0 animate-spin text-accent" aria-hidden /> : <Glyph />}
-              Continuar com {SOCIAL_PROVIDER_LABEL[provider]}
-            </button>
-          )
-        })}
-      </div>
-      <p id="social-note" className="mt-3 text-center text-xs text-muted">
-        Login social simulado: você entra numa conta de demonstração do provedor, sem sair do site.
-      </p>
-    </div>
-  )
-}
 
 /** Contas fictícias do seed, as mesmas documentadas no README ("Credenciais fictícias"). */
 const DEMO_ACCOUNTS = [

@@ -25,7 +25,6 @@ import {
   type PasswordInput,
   type ProfileInput,
   type RegisterInput,
-  type SocialProvider,
   type WalletInput,
 } from '@/contracts'
 import { request, requestVoid } from './client'
@@ -40,7 +39,6 @@ export const api = {
     logout: () => requestVoid({ method: 'POST', url: '/auth/logout' }),
     /** Sempre 202: a resposta não revela se o e-mail tem conta. */
     passwordReset: (email: string) => requestVoid({ method: 'POST', url: '/auth/password-reset', data: { email } }),
-    social: (provider: SocialProvider) => request(Session, { method: 'POST', url: '/auth/social', data: { provider } }),
   },
 
   nfts: {

@@ -109,8 +109,8 @@ function LearnPage() {
           <Section id="atributos">
             <ul>
               <li>
-                <strong>Raridade</strong> vem do tamanho da edição: quanto menos unidades existem, mais rara ela é. Uma edição “Original” tem uma única
-                unidade; edições limitadas e abertas têm mais unidades e costumam custar menos.
+                <strong>Raridade</strong> vem do tamanho da edição: quanto menos unidades existem, mais rara ela é. Uma edição “1/10” tem dez
+                unidades; as edições “1/50” e “Aberta” têm mais unidades e costumam custar menos.
               </li>
               <li>
                 <strong>Atributos</strong> são as marcações da obra (por exemplo “generativo”, “3d”, “pixel”, “raro”). Aparecem na página do NFT e podem
@@ -203,7 +203,7 @@ function LearnPage() {
                 O botão “Cenário”, no canto inferior esquerdo, troca o comportamento simulado (rede lenta, pagamento recusado e outros) e a opção
                 “Resetar tudo” restaura os dados iniciais.
               </li>
-              <li>As obras, os artistas e os contatos exibidos são conteúdo de exemplo.</li>
+              <li>As obras e os artistas exibidos são conteúdo de exemplo.</li>
             </ul>
           </Section>
 
@@ -239,7 +239,7 @@ function LearnPage() {
               <a href={CONTACT_PHONE.href} className={cn(link, 'whitespace-nowrap')}>
                 {CONTACT_PHONE.label}
               </a>
-              . São contatos de exemplo desta demonstração.
+              .
             </p>
           </Section>
         </article>

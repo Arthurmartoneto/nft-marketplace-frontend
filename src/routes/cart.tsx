@@ -291,9 +291,9 @@ function CouponForm({ couponCode }: { couponCode: string | null }) {
           aria-describedby={error ? 'coupon-code-error' : undefined}
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder="Digite o código promocional…"
+          placeholder="Código promocional"
           autoComplete="off"
-          className="h-11 min-w-0 flex-1 bg-transparent text-sm uppercase text-foreground outline-none placeholder:normal-case placeholder:text-secondary lg:h-10 lg:px-3 lg:placeholder:text-xs"
+          className="h-11 min-w-0 flex-1 text-ellipsis bg-transparent pr-3 text-sm uppercase text-foreground outline-none placeholder:normal-case placeholder:text-secondary lg:h-10 lg:px-3 lg:placeholder:text-xs"
         />
         <Button
           type="submit"

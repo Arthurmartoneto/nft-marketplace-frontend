@@ -34,7 +34,7 @@ function RootLayout() {
       <Footer />
       <BottomNav />
       {/* No mobile não há cabeçalho: o estado do tempo real fica num ponto discreto no canto. */}
-      <div className="fixed right-1 top-1 z-30 lg:hidden">
+      <div className="fixed right-1 top-1 z-30 md:hidden">
         <RealtimeIndicator />
       </div>
       <Toaster />

@@ -6,7 +6,7 @@
 import type { Cart, NftDetail, Order, Quote, User, Wallet } from '@/contracts'
 import { seedNfts, seedUsers, seedWallets } from './seed'
 
-const STORAGE_KEY = 'nftm:db:v3'
+const STORAGE_KEY = 'nftm:db:v4'
 
 export interface UserRecord {
   user: User
