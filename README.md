@@ -1,5 +1,7 @@
 # NFT Marketplace
 
+**Demo:** https://nft-marketplace-frontend-iota.vercel.app
+
 Solução do [desafio frontend da Jungle Gaming](https://github.com/junglegaming/frontend-challenge): marketplace de NFTs com descoberta, compra e conta do colecionador, em desktop e mobile, com API REST e tempo real (Socket.IO) simulados por MSW.
 
 Decisões de arquitetura, contratos, cache, sessão, reconciliação REST × Socket.IO, limitações e desvios estão em [ARCHITECTURE.md](./ARCHITECTURE.md).
@@ -120,5 +122,7 @@ Roteiros manuais rápidos:
 `pnpm build && pnpm preview` e, em outro terminal, `pnpm lighthouse`. Configuração versionada em `lighthouse/config.json`; resultados (medianas de 3 medições, LCP/CLS/TBT, versões e ambiente) em [`lighthouse/RESULTS.md`](./lighthouse/RESULTS.md) e relatórios HTML/JSON em `lighthouse/reports/`. Análise e justificativas em [ARCHITECTURE.md › Performance](./ARCHITECTURE.md#performance).
 
 ## Deploy
+
+**Produção:** https://nft-marketplace-frontend-iota.vercel.app
 
 Vercel (`vercel.json`): build `pnpm build`, saída `dist`, rewrite de SPA para acesso direto e refresh de qualquer rota. Netlify também funciona (`public/_redirects`). Os mocks são ativados por `.env.production`, então a versão publicada tem a API e o tempo real simulados.
