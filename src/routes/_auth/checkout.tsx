@@ -400,7 +400,10 @@ function WalletOption({ wallet, checked, onChange }: { wallet: Wallet; checked: 
           {wallet.label} <span className="text-sm font-normal text-muted">({wallet.role === 'primary' ? 'principal' : 'secundária'})</span>
         </span>
         <span className="block text-sm text-muted">
-          {provider} · <span className="whitespace-nowrap">{shortAddress(wallet.address)}</span>
+          {/* Mobile: tipo e endereço em linhas próprias, para o "·" não ficar órfão na quebra. */}
+          <span className="max-sm:block">{provider}</span>
+          <span className="max-sm:sr-only"> · </span>
+          <span className="whitespace-nowrap">{shortAddress(wallet.address)}</span>
         </span>
         <span className="block text-sm text-muted">
           {wallet.networks.length === 1 ? 'Rede' : 'Redes'} {wallet.networks.map((n) => NETWORK_LABEL[n]).join(', ')}

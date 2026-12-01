@@ -264,7 +264,6 @@ test.describe('Painel de cenários', () => {
     await page.getByRole('button', { name: 'Aplicar cenário' }).click()
     await expect(page.getByTestId('empty-state')).toBeVisible()
     // O cenário ativo fica visível no botão, também no mobile.
-    await expect(page.getByTestId('mock-panel-current')).toBeVisible()
     await expect(page.getByTestId('mock-panel-current')).toHaveText('Cenário: Catálogo vazio')
 
     // "Resetar tudo" restaura os dados e aplica o cenário selecionado no painel.

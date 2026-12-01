@@ -70,7 +70,12 @@ function OrderRow({ order }: { order: Order }) {
       <div className="min-w-0 flex-1 space-y-1">
         <h3 className="break-all font-bold">Pedido {order.id}</h3>
         <p className="text-sm text-muted">
-          <time dateTime={order.createdAt}>{formatDateTime(order.createdAt)}</time> · {units} {units === 1 ? 'item' : 'itens'} · {NETWORK_LABEL[order.network]}
+          {/* Mobile: a data ocupa a própria linha, para o "·" não ficar órfão na quebra. */}
+          <time dateTime={order.createdAt} className="max-sm:block">
+            {formatDateTime(order.createdAt)}
+          </time>
+          <span className="max-sm:sr-only"> · </span>
+          {units} {units === 1 ? 'item' : 'itens'} · {NETWORK_LABEL[order.network]}
         </p>
         <p className="truncate text-sm text-muted">{order.lines.map((l) => l.name).join(', ')}</p>
       </div>

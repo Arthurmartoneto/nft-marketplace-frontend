@@ -48,8 +48,8 @@ export function MobilePurchaseBar({ name, qty, max, onQty, total, pending, onAdd
     <div
       role="region"
       aria-label="Comprar este NFT"
-      // z acima do botão flutuante do painel de cenários (z-50) e abaixo dos toasts (z-60).
-      className="fixed inset-x-0 bottom-0 z-[55] rounded-t-[32px] border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+      // z acima do botão flutuante do painel de cenários (z-35) e abaixo dos diálogos (overlay z-40) e dos toasts (z-60).
+      className="fixed inset-x-0 bottom-0 z-[36] rounded-t-[32px] border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <div className="space-y-4 px-6 pb-6 pt-5">
         <div className="flex items-center justify-between gap-4">

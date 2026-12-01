@@ -72,7 +72,12 @@ function ReceiptRow({ order }: { order: Order }) {
       <div className="min-w-0 flex-1 space-y-1">
         <h3 className="break-all font-bold">{filename}</h3>
         <p className="text-sm text-muted">
-          Pedido de <time dateTime={order.createdAt}>{formatDateTime(order.createdAt)}</time> · <span className="whitespace-nowrap">{formatEth(order.totalEth, 6)}</span>
+          {/* Mobile: data e total em linhas próprias, para o "·" não ficar órfão na quebra. */}
+          <span className="max-sm:block">
+            Pedido de <time dateTime={order.createdAt}>{formatDateTime(order.createdAt)}</time>
+          </span>
+          <span className="max-sm:sr-only"> · </span>
+          <span className="whitespace-nowrap">{formatEth(order.totalEth, 6)}</span>
         </p>
         <p className="truncate text-sm text-muted">{order.lines.map((l) => l.name).join(', ')}</p>
       </div>

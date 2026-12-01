@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Clock, ExternalLink, MailCheck, X, XCircle } from 'lucide-react'
+import { Clock, Copy, MailCheck, Search, X, XCircle } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { NETWORK_LABEL, type Order } from '@/contracts'
 import { isApiError } from '@/api/client'
@@ -9,6 +9,8 @@ import { CTA, LineItems } from '@/components/checkout/parts'
 import { SummaryRows } from '@/components/order-summary'
 import { NotFound } from '@/components/route-states'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog'
+import { announce } from '@/lib/announcer'
 import { Alert, Badge, Skeleton } from '@/components/ui/misc'
 import { formatEth } from '@/lib/eth'
 import { cn, shortAddress } from '@/lib/utils'
@@ -206,14 +208,7 @@ function OrderView({ order }: { order: Order }) {
               )}
             </dl>
 
-            {confirmed && order.explorerUrl && (
-              <Button asChild className="h-12 max-w-full whitespace-normal px-4 text-sm sm:text-base">
-                <a href={order.explorerUrl} target="_blank" rel="noopener noreferrer">
-                  Ver no explorador (simulado) <ExternalLink aria-hidden />
-                  <span className="sr-only">(abre em nova aba)</span>
-                </a>
-              </Button>
-            )}
+            {confirmed && order.txHash && <SimulatedExplorer order={order} />}
           </div>
         </section>
       </article>
@@ -224,5 +219,59 @@ function OrderView({ order }: { order: Order }) {
         </Link>
       </div>
     </div>
+  )
+}
+
+/**
+ * Explorador de blocos simulado. A transação não existe em nenhuma rede, então não há site
+ * externo para abrir: os dados do registro (os mesmos do snapshot do pedido) aparecem num diálogo.
+ */
+function SimulatedExplorer({ order }: { order: Order }) {
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(order.txHash ?? '')
+      announce('Identificador da transação copiado.', 'success')
+    } catch {
+      announce('Não foi possível copiar. Selecione o identificador e copie manualmente.', 'error')
+    }
+  }
+  const rows: [string, React.ReactNode][] = [
+    ['Estado', 'Confirmada'],
+    ['Rede', NETWORK_LABEL[order.network]],
+    ['Carteira de destino', <span className="break-all">{order.walletAddress}</span>],
+    ['Itens', order.lines.reduce((n, l) => n + l.quantity, 0)],
+    ['Taxa de rede', <span className="whitespace-nowrap">{formatEth(order.networkFeeEth, 6)}</span>],
+    ['Valor total', <span className="whitespace-nowrap font-bold text-accent">{formatEth(order.totalEth, 6)}</span>],
+    ['Registrada em', new Date(order.updatedAt).toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' })],
+  ]
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button className="h-12 max-w-full whitespace-normal px-4 text-sm sm:text-base">
+          <Search aria-hidden /> Ver no explorador (simulado)
+        </Button>
+      </DialogTrigger>
+      <DialogContent title="Explorador simulado" description="Registro da transação neste ambiente de demonstração. Ela não existe em nenhuma rede real.">
+        <div className="space-y-5 text-left" data-testid="explorer-dialog">
+          <div>
+            <p className="text-sm font-bold">Identificador da transação</p>
+            <p className="mt-1 break-all text-sm text-muted" data-testid="explorer-tx-hash">
+              {order.txHash}
+            </p>
+            <Button variant="outline" size="sm" className="mt-3 h-11 lg:h-9" onClick={copy}>
+              <Copy aria-hidden /> Copiar identificador
+            </Button>
+          </div>
+          <dl className="divide-y divide-line border-y border-line text-sm">
+            {rows.map(([label, value]) => (
+              <div key={label} className="flex items-start justify-between gap-4 py-2.5">
+                <dt className="shrink-0 text-muted">{label}</dt>
+                <dd className="min-w-0 text-right">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </DialogContent>
+    </Dialog>
   )
 }

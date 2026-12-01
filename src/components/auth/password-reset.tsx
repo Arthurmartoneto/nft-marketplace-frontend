@@ -73,7 +73,7 @@ function PasswordResetFlow({ initialEmail, onUseAccount, onClose }: { initialEma
     return (
       <div className="space-y-4" data-testid="reset-done">
         <p ref={doneRef} tabIndex={-1} role="status" className="text-sm outline-none">
-          Pedido registrado. Se existir uma conta com o e-mail <strong className="break-all">{sentTo}</strong>, ela receberia as instruções para criar uma
+          Pedido registrado. Se existir uma conta com o e-mail <strong className="[overflow-wrap:anywhere]">{sentTo}</strong>, ela receberia as instruções para criar uma
           nova senha.
         </p>
         <Alert tone="info" title="Ambiente simulado: nenhum e-mail é enviado">
@@ -84,8 +84,11 @@ function PasswordResetFlow({ initialEmail, onUseAccount, onClose }: { initialEma
             <li key={account.email} className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-line p-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 text-sm">
                 <p className="font-bold">{account.name}</p>
-                <p className="break-all text-muted">
-                  {account.email} · senha {account.password}
+                {/* E-mail e senha em linhas próprias: lado a lado não cabem e quebravam no meio da palavra. */}
+                <p className="text-muted [overflow-wrap:anywhere]">
+                  <span className="block">{account.email}</span>
+                  <span className="sr-only"> · </span>
+                  <span className="block">senha {account.password}</span>
                 </p>
               </div>
               <Button type="button" size="sm" className="h-11 shrink-0 lg:h-9" onClick={() => onUseAccount({ email: account.email, password: account.password })}>

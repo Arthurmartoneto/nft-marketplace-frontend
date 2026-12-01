@@ -70,7 +70,7 @@ function NewsletterForm() {
 
   return (
     <form className="pl-4" onSubmit={submit} noValidate data-testid="newsletter-form">
-      <p className="text-lg font-bold leading-4">Antecipe-se ao próximo lançamento</p>
+      <p className="text-lg font-bold leading-4 max-xl:leading-6">Antecipe-se ao próximo lançamento</p>
       <div className="mt-5 flex">
         <label htmlFor="newsletter-email" className="sr-only">
           Endereço para a newsletter
@@ -89,7 +89,7 @@ function NewsletterForm() {
           autoComplete="email"
           aria-invalid={!!invalid}
           aria-describedby="newsletter-status newsletter-hint"
-          className="h-10 min-w-0 flex-1 border border-transparent bg-surface-2 px-3 text-sm text-foreground placeholder:text-secondary aria-[invalid=true]:border-danger"
+          className="h-10 min-w-0 flex-1 text-ellipsis border border-transparent bg-surface-2 px-3 text-sm text-foreground placeholder:text-secondary aria-[invalid=true]:border-danger"
         />
         <button
           type="submit"

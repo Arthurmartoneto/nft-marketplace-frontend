@@ -389,7 +389,7 @@ function Promos() {
     <section aria-label="Seleções" className={cn(container, 'mt-24 hidden gap-7 lg:grid lg:grid-cols-2')}>
       {PROMOS.map((p) => (
         <article key={p.title} className="flex h-[250px] bg-surface">
-          <img src={p.image} alt="" width={250} height={250} loading="lazy" className="h-full w-[287px] shrink-0 rounded-[var(--radius-art)] object-cover" />
+          <img src={p.image} alt="" width={250} height={250} loading="lazy" className="h-full w-[200px] shrink-0 rounded-[var(--radius-art)] object-cover min-[1200px]:w-[287px]" />
           <div className="flex min-w-0 flex-1 flex-col items-end justify-center gap-2 px-6 text-right">
             <h2 className="text-lg font-bold leading-6">{p.title}</h2>
             <p className="text-sm leading-6 text-muted">{p.text}</p>

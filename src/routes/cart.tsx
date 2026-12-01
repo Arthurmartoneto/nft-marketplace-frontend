@@ -20,7 +20,7 @@ import { useSession } from '@/session/session'
 export const Route = createFileRoute('/cart')({ component: CartPage })
 
 /** Colunas da tabela no desktop: miniatura | NFT | Preço | Edições | Total | remover. */
-const ROW_COLS = 'lg:grid-cols-[70px_minmax(0,1fr)_110px_110px_120px_44px] xl:grid-cols-[70px_minmax(0,1fr)_138px_137px_152px_44px]'
+const ROW_COLS = 'lg:grid-cols-[70px_minmax(0,1fr)_110px_128px_110px_44px] xl:grid-cols-[70px_minmax(0,1fr)_138px_137px_152px_44px]'
 const LAYOUT = 'grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-10 xl:grid-cols-[minmax(0,1fr)_332px] xl:gap-x-[86px]'
 
 function CartPage() {
@@ -213,12 +213,12 @@ function CartRow({ item, line }: { item: CartItem; line: QuoteLine | undefined }
           </p>
         )}
       </div>
-      <p className="col-start-2 row-start-2 whitespace-nowrap pl-3 pt-1 text-sm text-muted lg:col-start-3 lg:row-start-1 lg:pl-0 lg:pt-0 lg:text-base lg:font-bold lg:text-accent">
+      <p className="col-span-3 col-start-2 row-start-2 whitespace-nowrap pl-3 pt-1 text-sm text-muted lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:pl-0 lg:pt-0 lg:text-base lg:font-bold lg:text-accent">
         <span className="sr-only">Preço unitário: </span>
         <span data-testid="item-unit-price">{formatEth(item.unitPriceEth)}</span>
         <span className="lg:hidden"> cada</span>
       </p>
-      <div className="col-span-2 col-start-3 row-span-2 row-start-2 self-center justify-self-end lg:col-span-1 lg:col-start-4 lg:row-span-1 lg:row-start-1 lg:justify-self-start">
+      <div className="col-span-2 col-start-3 row-start-3 self-center justify-self-end lg:col-span-1 lg:col-start-4 lg:row-start-1 lg:justify-self-start">
         <QuantityStepper
           value={item.quantity}
           max={max}

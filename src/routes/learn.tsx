@@ -194,7 +194,7 @@ function LearnPage() {
             </p>
             <ul>
               <li>Não há pagamentos, cobranças nem transações reais em blockchain. Preços em ETH são fictícios.</li>
-              <li>O identificador da transação e o link do explorador mostrados no recibo são fictícios.</li>
+              <li>O identificador da transação mostrado no recibo é fictício; "Ver no explorador (simulado)" abre o registro dentro do próprio site.</li>
               <li>
                 Contas, carteiras, carrinho, pedidos, favoritos e inscrições na newsletter ficam guardados apenas neste navegador. Nenhum e-mail é
                 enviado.

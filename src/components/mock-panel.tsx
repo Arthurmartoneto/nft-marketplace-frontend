@@ -15,7 +15,7 @@ export default function MockPanel() {
   const [busy, setBusy] = useState(false)
   const current = SCENARIOS.find((s) => s.id === scenario)
   const active = SCENARIOS.find((s) => s.id === getScenarioId())
-  // Fora do padrão, o nome do cenário fica visível também no mobile: quem testa precisa saber que há uma falha simulada ligada.
+  // Fora do padrão, a aba do mobile muda para a cor de alerta (o nome fica só para leitores de tela, para não cobrir o conteúdo).
   const custom = active !== undefined && active.id !== 'padrao'
 
   const apply = async (reset: boolean) => {
@@ -36,13 +36,13 @@ export default function MockPanel() {
           type="button"
           // Mobile: aba só com o ícone, da largura da margem lateral (24 px), para não cobrir o conteúdo.
           className={cn(
-            'fixed bottom-36 left-0 z-50 flex h-11 items-center justify-center gap-2 rounded-r-[10px] border border-l-0 border-primary/60 bg-background/95 text-accent shadow-lg hover:bg-surface lg:bottom-4 lg:left-4 lg:top-auto lg:h-auto lg:w-auto lg:rounded-full lg:border-l lg:px-4 lg:py-2 lg:text-sm lg:font-bold lg:text-foreground',
-            custom ? 'max-lg:border-warning max-lg:px-2 max-lg:text-xs max-lg:font-bold max-lg:text-warning' : 'w-6',
+            'fixed bottom-36 left-0 z-[35] flex h-11 items-center justify-center gap-2 rounded-r-[10px] border border-l-0 border-primary/60 bg-background/95 text-accent shadow-lg hover:bg-surface lg:bottom-4 lg:left-4 lg:top-auto lg:h-auto lg:w-auto lg:rounded-full lg:border-l lg:px-4 lg:py-2 lg:text-sm lg:font-bold lg:text-foreground',
+            'max-lg:w-6', custom && 'max-lg:border-warning max-lg:text-warning',
           )}
           data-testid="mock-panel-trigger"
         >
           <FlaskConical className="size-3.5 shrink-0 lg:size-4" aria-hidden />
-          <span className={cn(!custom && 'max-lg:sr-only')} data-testid="mock-panel-current">
+          <span className="max-lg:sr-only" data-testid="mock-panel-current">
             Cenário: {active?.label}
           </span>
         </button>
