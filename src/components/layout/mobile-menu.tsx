@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { LogOut, Store, User, Wallet } from 'lucide-react'
+import { BookOpen, LogOut, Store, User, Users, Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import type { User as SessionUser } from '@/contracts'
@@ -26,6 +26,15 @@ export default function MobileMenu({
           <Link to="/" className={navLink} activeOptions={{ exact: true, includeSearch: false }}>
             <Store className="size-5" aria-hidden />
             Mercado
+          </Link>
+          {/* No mobile não há cabeçalho nem rodapé: o menu é o caminho para as páginas editoriais. */}
+          <Link to="/creators" className={navLink}>
+            <Users className="size-5" aria-hidden />
+            Criadores
+          </Link>
+          <Link to="/learn" className={navLink}>
+            <BookOpen className="size-5" aria-hidden />
+            Aprenda
           </Link>
           {user ? (
             <>

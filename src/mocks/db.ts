@@ -6,7 +6,7 @@
 import type { Cart, NftDetail, Order, Quote, User, Wallet } from '@/contracts'
 import { seedNfts, seedUsers, seedWallets } from './seed'
 
-const STORAGE_KEY = 'nftm:db:v2'
+const STORAGE_KEY = 'nftm:db:v3'
 
 export interface UserRecord {
   user: User
@@ -59,6 +59,8 @@ export interface DbState {
   idempotency: Record<string, string>
   wallets: Record<string, Wallet[]>
   connections: Record<string, WalletConnectionRecord>
+  /** Inscrições na newsletter: e-mail em minúsculas → data ISO. Opcional: estado antigo pode não ter o campo. */
+  newsletter?: Record<string, string>
   /** Último evento emitido por recurso (para reemissão de duplicatas/antigos nos testes). */
   eventSeq: number
 }
@@ -109,6 +111,7 @@ async function seedState(): Promise<DbState> {
     idempotency: {},
     wallets: structuredClone(seedWallets),
     connections: {},
+    newsletter: {},
     eventSeq: 0,
   }
 }

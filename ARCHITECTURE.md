@@ -33,9 +33,13 @@ Base: `VITE_API_URL`. Autenticação: `Authorization: Bearer <token>`. Carrinho 
 | `POST /auth/login` | — | `LoginInput` | `Session` | 401 `INVALID_CREDENTIALS` |
 | `GET /auth/session` | sim | — | `Session` | 401 `SESSION_EXPIRED`/`SESSION_INVALID` |
 | `POST /auth/logout` | — | — | 204 | — |
+| `POST /auth/social` | — | `SocialLoginInput` (`{ provider: 'google' \| 'facebook' }`) | `Session` da conta de demonstração do provedor (criada no 1º acesso, sem carteiras) | 422 |
+| `POST /auth/password-reset` | — | `PasswordResetInput` (`{ email }`) | 202 sempre, exista ou não a conta (nenhum e-mail é enviado) | 422 campo `email` |
 | `GET /nfts?q&category*&network&minPrice&maxPrice&available&sort&page` | — | — | `CatalogPage` (12/pág., com `facets`: contagens por coleção e rede e preço máximo) | 422 parâmetros, 503 transitório |
 | `GET /nfts/featured` | — | — | `{ items: NftSummary[] }` | 503 |
 | `GET /nfts/:id` | — | — | `NftDetail` | 404 `NOT_FOUND` |
+| `GET /artists` | — | — | `ArtistList`: `{ items: [{ id, name, avatarUrl, nftCount }] }`, derivado dos NFTs e ordenado por acervo (vazio no cenário `vazio`) | 503 |
+| `POST /newsletter` | — | `NewsletterInput` (`{ email }`) | 201 `NewsletterSubscription` (200 se o endereço já estava inscrito) | 422 campo `email` |
 | `GET /me/favorites` · `PUT`/`DELETE /me/favorites/:nftId` | sim | — | `Favorites` | 401, 403, 404 |
 | `GET /cart` | opcional | — | `Cart` | 401 se o token expirou |
 | `POST /cart/items` | opcional | `AddCartItemInput` | 201 `Cart` | 409 `EDITION_UNAVAILABLE`/`AVAILABILITY_CONFLICT`, 422 `QUANTITY_LIMIT` |
@@ -48,9 +52,11 @@ Base: `VITE_API_URL`. Autenticação: `Authorization: Bearer <token>`. Carrinho 
 | `GET /orders?status` · `GET /orders/:id` | sim | — | `OrderList` · `Order` | 404 para pedido de outro usuário |
 | `GET`/`PATCH /me/profile` | sim | `ProfileInput` | `User` | 422, 409 |
 | `POST /me/avatar` (multipart `avatar`) | sim | arquivo ≤ 2 MB, PNG/JPG/WEBP/GIF | `User` | 422 |
+| `DELETE /me/avatar` | sim | — | `User` (com `avatarUrl: null`) | 401 |
 | `PUT /me/password` | sim | `PasswordInput` | 204 | 422 `currentPassword` |
 | `GET`/`POST /me/wallets` · `PATCH /me/wallets/:id` | sim | `WalletInput` | `Wallet` | 422, 409 (função ou endereço já usado) |
 | `POST /me/wallets/:id/connect` · `DELETE …/connect/:connectionId` | sim | `{ network }` | `WalletConnection` | 409 `WALLET_REJECTED`, 422 rede não habilitada |
+| `GET /coupons` | — | — | `CouponList`: `{ items: Coupon[] }`, só os cupons não expirados | — |
 
 Formato único de erro: `{ error: { code, message, fields?, details? } }`. Status usados: 401 sessão, 403 permissão, 404 inexistente, 409 conflito (disponibilidade, cotação, idempotência), 422 validação, 503 falha transitória. Falha de rede simulada = resposta de erro de rede (`HttpResponse.error()`).
 
@@ -85,17 +91,17 @@ Regras no cliente (`src/realtime/socket.ts`):
 
 ## Estratégia de cache, retries e sincronização
 
-- **Chaves**: dados privados ficam sob `['user', userId, …]` (favoritos, perfil, carteiras, pedidos). O carrinho fica sob `['cart', userId | 'guest']`. O catálogo usa `['nfts', 'list', paramsNormalizados]`; filtros equivalentes compartilham cache.
+- **Chaves**: dados privados ficam sob `['user', userId, …]` (favoritos, perfil, carteiras, pedidos, inclusive as listas de Atividade e de recibos). O carrinho fica sob `['cart', userId | 'guest']`. O catálogo usa `['nfts', 'list', paramsNormalizados]`; filtros equivalentes compartilham cache.
 - **staleTime**: 30 s por padrão, 10 s no carrinho, 0 na cotação (sempre fresca) e ∞ na sessão (só muda por login/logout/401). gcTime de 5 min.
 - **Retry**: apenas falhas transitórias (rede, timeout, 5xx), até 2 novas tentativas com backoff de 400 ms → 3 s. 4xx é resposta definitiva. Mutations não repetem sozinhas; a exceção é a criação de pedido, que repete com a **mesma** chave de idempotência.
 - **Cancelamento e respostas obsoletas**: o `signal` do Query chega ao Axios. Trocar filtro aborta a requisição anterior e cada resposta só alimenta a própria chave, então uma resposta antiga nunca sobrescreve a atual (testado no cenário `fora-de-ordem`). `placeholderData` mantém a página anterior visível, esmaecida, enquanto a nova carrega.
-- **Invalidação após mutations**: as mutations do carrinho devolvem o carrinho e gravam direto no cache (a cotação depende de `cart.version` e é refeita). Favoritos usam **atualização otimista com rollback** e reconciliam no `onSettled`. Perfil e avatar atualizam o perfil e a sessão. Carteiras invalidam a lista.
+- **Invalidação após mutations**: as mutations do carrinho devolvem o carrinho e gravam direto no cache (a cotação depende de `cart.version` e é refeita). Favoritos usam **atualização otimista com rollback** e reconciliam no `onSettled`. Perfil e avatar (envio e remoção) atualizam o perfil e a sessão. Carteiras invalidam a lista.
 - A **sessão** não repassa `signal` ao Axios: ela é aguardada por guards (`beforeLoad`) e observada por componentes ao mesmo tempo, e desmontar um observer não pode cancelar a verificação que um guard está esperando.
 
 ## Sessão
 
 - Token em `localStorage` (recuperável após refresh), validado no boot por `GET /auth/session`. Expiração padrão de 2 h; 20 s no cenário `sessao-curta`.
-- Rotas privadas (`/_auth/*`: checkout, pedidos, perfil, carteiras) são protegidas no `beforeLoad`, que redireciona para `/login?redirect=<destino>`. O destino só é aceito se for caminho interno (`safeRedirect`).
+- Rotas privadas (`/_auth/*`: checkout, pedidos, perfil, carteiras, atividade, lista de interesse, ofertas, arquivos baixados) são protegidas no `beforeLoad`, que redireciona para `/login?redirect=<destino>`. O destino só é aceito se for caminho interno (`safeRedirect`).
 - **Expiração no meio da navegação**: qualquer 401 `SESSION_EXPIRED`/`SESSION_INVALID` com o token **atual** encerra a sessão local, avisa e leva ao login guardando a URL. Um 401 de um token antigo, durante uma troca de usuário, é ignorado.
 - **Expiração no checkout**: os dados do colecionador, a carteira, a rede e a etapa ficam num rascunho em `sessionStorage`, ligado ao `userId`. Depois de entrar de novo, o checkout é retomado de onde parou. O rascunho de outro usuário é descartado.
 - **Logout/troca**: remove `['user', …]` e `['cart', …]` do cache, limpa o rascunho e reabre o socket sem identidade.
@@ -115,7 +121,7 @@ Regras no cliente (`src/realtime/socket.ts`):
 
 ## Camada de mocks
 
-- `db.ts`: estado único (usuários, sessões, NFTs, favoritos, carrinhos, cotações, pedidos, idempotência, carteiras, conexões), persistido em `localStorage`. O reset restaura o seed inteiro.
+- `db.ts`: estado único (usuários, sessões, NFTs, favoritos, carrinhos, cotações, pedidos, idempotência, carteiras, conexões, inscrições na newsletter), persistido em `localStorage`. O reset restaura o seed inteiro.
 - `seed.ts`: 48 NFTs, 12 artistas, 1 a 3 edições por NFT, 3 redes, 2 usuários e 3 cupons, gerados por PRNG semeado (mulberry32): mesma semente, mesmos dados. As artes dos NFTs são as quatro do layout (`public/assets/nfts/ape-*.webp`); os avatares dos artistas são SVGs versionados.
 - `scenarios.ts`: cenários de rede e de negócio, com latência do PRNG semeado (reproduzível). Falhas "uma vez" e falhas forçadas são estado de execução (reiniciam a cada carga).
 - `browser.ts`: `window.__mock` muda o **estado do servidor** (preço, estoque, sessões, conexões, liquidação). Os testes usam esses controles, mas a UI só enxerga o efeito via REST e socket.io-client.
@@ -168,7 +174,7 @@ A interface segue o Figma do desafio (página "Marketplace de NFTs", marca **Kur
 **Desvios, e por quê**
 
 - **Artes dos NFTs**: recortadas dos renders dos frames a 250 px (o plano gratuito do Figma limitou o acesso aos arquivos originais) e ampliadas para 500 px. No hero (450 px) e no detalhe (404 px) ficam menos nítidas que no Figma. Trocar os quatro arquivos em `public/assets/nfts/ape-*.webp` pelos originais resolve.
-- **Dados do Figma que não existem no contrato**: avaliações com estrelas, compartilhamento, preço riscado, Nome ENS, código de indicação, "Nome do perfil", confirmação de senha e remoção de avatar. Não foram inventados campos nem números: onde o layout mostra a nota, aparece o total real de curtidas; a aba de avaliações e os botões sociais existem, mas desabilitados.
+- **Dados do Figma que não existem no contrato**: avaliações com estrelas, preço riscado, Nome ENS, código de indicação, "Nome do perfil" e confirmação de senha (a remoção de avatar entrou na API: `DELETE /me/avatar`). Não foram inventados campos nem números: onde o layout mostra a nota, aparece o total real de curtidas, e a aba de avaliações virou "Curtidas de colecionadores" (total real, estado do favorito do usuário e alternador; não há avaliações escritas).
 - **Coleções e redes**: os rótulos seguem o Figma onde há categoria equivalente. "Assinaturas" não tem categoria no contrato e "Solana" foi mantida como Arbitrum (as carteiras simuladas são EVM). As contagens vêm da API (`facets` em `GET /nfts`), não são fixas.
 - **Busca no desktop**: o Figma só tem o ícone de lupa no cabeçalho. O enunciado exige busca na URL, então há um campo acima da grade; a lupa leva o foco até ele.
 - **Abas do catálogo**: "Novos lançamentos" e "Em alta" aplicam a ordenação correspondente (`sort=recent` e `sort=popular`); não são coleções separadas.
@@ -184,7 +190,9 @@ A interface segue o Figma do desafio (página "Marketplace de NFTs", marca **Kur
 - Valores em ETH nunca quebram linha e usam algarismos tabulares.
 - Obras esgotadas ficam com a imagem atenuada, além do texto "Esgotado" (a cor não é o único indicador).
 - Botões têm transição e feedback de pressionado; tudo respeita `prefers-reduced-motion`.
-- **Fora do escopo** (Criadores, Aprenda, artigos, central de ajuda, redes sociais, newsletter, login social, recuperação de senha, lista de interesse, atividade, ofertas, downloads): aparecem como no layout, mas desabilitados ou com aviso de indisponibilidade, sem simular sucesso.
+- **Área pública sem controles mortos**: "Criadores" (`/creators`, `GET /artists`) lista os artistas e abre o catálogo filtrado pelo nome; "Aprenda" (`/learn`) é o guia do aplicativo, com âncoras (`#propriedade`, `#criadores`, `#atributos`, `#carteira`, `#comprar`, `#politica`, `#ajuda`) usadas pelo "Diário da Cunhagem" e pela central de ajuda do rodapé. No rodapé, contato usa `mailto:`/`tel:`, as redes sociais abrem o compartilhamento do site (Facebook, X, LinkedIn) ou a plataforma (Instagram, YouTube) em nova aba, e a newsletter grava a inscrição no servidor simulado (`POST /newsletter`; nenhum e-mail é enviado, e a tela diz isso). No detalhe, "Compartilhar este NFT" usa `navigator.share` ou copia o link. No mobile, o botão central da barra inferior leva à busca e o coração à lista de interesse.
+- **Conta e acesso sem controles mortos**: o menu "Meu perfil" leva a **Atividade** (`/account/activity`, histórico de `GET /orders` com estado em texto e link para o recibo), **Lista de interesse** (`/account/watchlist`, favoritos carregados pela query do detalhe, com remoção otimista), **Ofertas** (`/account/offers`, cupons de `GET /coupons` com "Copiar código"; lances entre colecionadores não existem nesta versão), **Arquivos baixados** (`/account/downloads`, recibo `.txt` dos pedidos confirmados, gerado no navegador com os valores do snapshot, sem recálculo) e **Suporte** (`/learn#ajuda`). "Remover" avatar chama `DELETE /me/avatar`.
+- **Simulados, e a tela diz isso**: o **login social** (`POST /auth/social`) entra numa conta de demonstração por provedor e segue o mesmo caminho do login por senha (`startSession`: token, merge do carrinho de visitante, socket, retorno ao `redirect`); essa conta não tem senha local. **"Esqueceu a senha?"** abre um diálogo que registra o pedido (`POST /auth/password-reset`, 202 sem revelar se a conta existe), avisa que nenhum e-mail é enviado e oferece as contas fictícias do README para preencher o login.
 
 ## Performance
 

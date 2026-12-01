@@ -51,6 +51,8 @@ Versionadas em `.env.development` e `.env.production` (não há segredos); `.env
 
 Senhas são guardadas com PBKDF2-SHA-256 + sal (Web Crypto), nunca em claro.
 
+"Continuar com Google/Facebook" é um login social **simulado**: entra em `Colecionador Google` ou `Colecionador Facebook`, contas de demonstração criadas no primeiro acesso (sem carteiras e sem senha local). "Esqueceu a senha?" não envia e-mail: o diálogo oferece as duas contas acima.
+
 Cupons: `BEMVINDO10` (10%), `JUNGLE20` (20%), `EXPIRADO15` (expirado). Qualquer outro código é inválido.
 
 ## Cenários simulados e reset
@@ -98,7 +100,7 @@ Roteiros manuais rápidos:
 
 ## Testes E2E
 
-52 cenários em `tests/e2e/` (75 execuções): todos em Chromium desktop (1440 × 900) e os marcados `@mobile` também em mobile (390 × 844). Cada teste roda em contexto novo (localStorage, Service Worker e mocks zerados); latência, relógio (`page.clock`) e disparo de eventos são controlados pelo teste.
+77 cenários em `tests/e2e/` (108 execuções): todos em Chromium desktop (1440 × 900) e os marcados `@mobile` também em mobile (390 × 844). Cada teste roda em contexto novo (localStorage, Service Worker e mocks zerados); latência, relógio (`page.clock`) e disparo de eventos são controlados pelo teste.
 
 | # | Exigência | Spec |
 | --- | --- | --- |
@@ -114,6 +116,8 @@ Roteiros manuais rápidos:
 | 10 | Duplicatas, eventos antigos, desconexão, pedido pendente | `realtime.spec.ts` |
 | 11 | Teclado, foco em diálogos, validação | `a11y.spec.ts` |
 | 12 | Skeletons, falha e nova tentativa | `catalog.spec.ts` |
+| — | Menu da conta, atividade, lista de interesse, ofertas, download de recibo, remoção de avatar, recuperação de senha, login social, isolamento entre usuários | `account-extras.spec.ts` |
+| — | Criadores, Aprenda, rodapé (links e newsletter), abas e compartilhamento do detalhe, busca na barra inferior | `public-extras.spec.ts` |
 
 **Regressão visual:** `visual.spec.ts` (início, detalhe, carrinho, pagamento × desktop/mobile). As baselines em `tests/e2e/visual.spec.ts-snapshots/` são específicas do SO (sufixo `-win32`/`-linux`). O CI gera as de Linux que faltarem e publica como artefato; para versioná-las, rode `pnpm test:e2e:update` no mesmo ambiente.
 

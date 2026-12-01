@@ -12,12 +12,18 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as CartRouteImport } from './routes/cart'
+import { Route as CreatorsRouteImport } from './routes/creators'
+import { Route as LearnRouteImport } from './routes/learn'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as AuthCheckoutRouteImport } from './routes/_auth/checkout'
 import { Route as NftNftIdRouteImport } from './routes/nft.$nftId'
+import { Route as AuthAccountActivityRouteImport } from './routes/_auth/account.activity'
+import { Route as AuthAccountDownloadsRouteImport } from './routes/_auth/account.downloads'
+import { Route as AuthAccountOffersRouteImport } from './routes/_auth/account.offers'
 import { Route as AuthAccountProfileRouteImport } from './routes/_auth/account.profile'
 import { Route as AuthAccountWalletsRouteImport } from './routes/_auth/account.wallets'
+import { Route as AuthAccountWatchlistRouteImport } from './routes/_auth/account.watchlist'
 import { Route as AuthOrdersOrderIdRouteImport } from './routes/_auth/orders.$orderId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -32,6 +38,16 @@ const AuthRoute = AuthRouteImport.update({
 const CartRoute = CartRouteImport.update({
   id: '/cart',
   path: '/cart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreatorsRoute = CreatorsRouteImport.update({
+  id: '/creators',
+  path: '/creators',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LearnRoute = LearnRouteImport.update({
+  id: '/learn',
+  path: '/learn',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -54,6 +70,21 @@ const NftNftIdRoute = NftNftIdRouteImport.update({
   path: '/nft/$nftId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthAccountActivityRoute = AuthAccountActivityRouteImport.update({
+  id: '/account/activity',
+  path: '/account/activity',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthAccountDownloadsRoute = AuthAccountDownloadsRouteImport.update({
+  id: '/account/downloads',
+  path: '/account/downloads',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthAccountOffersRoute = AuthAccountOffersRouteImport.update({
+  id: '/account/offers',
+  path: '/account/offers',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthAccountProfileRoute = AuthAccountProfileRouteImport.update({
   id: '/account/profile',
   path: '/account/profile',
@@ -62,6 +93,11 @@ const AuthAccountProfileRoute = AuthAccountProfileRouteImport.update({
 const AuthAccountWalletsRoute = AuthAccountWalletsRouteImport.update({
   id: '/account/wallets',
   path: '/account/wallets',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthAccountWatchlistRoute = AuthAccountWatchlistRouteImport.update({
+  id: '/account/watchlist',
+  path: '/account/watchlist',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthOrdersOrderIdRoute = AuthOrdersOrderIdRouteImport.update({
@@ -73,23 +109,35 @@ const AuthOrdersOrderIdRoute = AuthOrdersOrderIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/cart': typeof CartRoute
+  '/creators': typeof CreatorsRoute
+  '/learn': typeof LearnRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/checkout': typeof AuthCheckoutRoute
   '/nft/$nftId': typeof NftNftIdRoute
+  '/account/activity': typeof AuthAccountActivityRoute
+  '/account/downloads': typeof AuthAccountDownloadsRoute
+  '/account/offers': typeof AuthAccountOffersRoute
   '/account/profile': typeof AuthAccountProfileRoute
   '/account/wallets': typeof AuthAccountWalletsRoute
+  '/account/watchlist': typeof AuthAccountWatchlistRoute
   '/orders/$orderId': typeof AuthOrdersOrderIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cart': typeof CartRoute
+  '/creators': typeof CreatorsRoute
+  '/learn': typeof LearnRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/checkout': typeof AuthCheckoutRoute
   '/nft/$nftId': typeof NftNftIdRoute
+  '/account/activity': typeof AuthAccountActivityRoute
+  '/account/downloads': typeof AuthAccountDownloadsRoute
+  '/account/offers': typeof AuthAccountOffersRoute
   '/account/profile': typeof AuthAccountProfileRoute
   '/account/wallets': typeof AuthAccountWalletsRoute
+  '/account/watchlist': typeof AuthAccountWatchlistRoute
   '/orders/$orderId': typeof AuthOrdersOrderIdRoute
 }
 export interface FileRoutesById {
@@ -97,12 +145,18 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_auth': typeof AuthRouteWithChildren
   '/cart': typeof CartRoute
+  '/creators': typeof CreatorsRoute
+  '/learn': typeof LearnRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/_auth/checkout': typeof AuthCheckoutRoute
   '/nft/$nftId': typeof NftNftIdRoute
+  '/_auth/account/activity': typeof AuthAccountActivityRoute
+  '/_auth/account/downloads': typeof AuthAccountDownloadsRoute
+  '/_auth/account/offers': typeof AuthAccountOffersRoute
   '/_auth/account/profile': typeof AuthAccountProfileRoute
   '/_auth/account/wallets': typeof AuthAccountWalletsRoute
+  '/_auth/account/watchlist': typeof AuthAccountWatchlistRoute
   '/_auth/orders/$orderId': typeof AuthOrdersOrderIdRoute
 }
 export interface FileRouteTypes {
@@ -110,35 +164,53 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/cart'
+    | '/creators'
+    | '/learn'
     | '/login'
     | '/register'
     | '/checkout'
     | '/nft/$nftId'
+    | '/account/activity'
+    | '/account/downloads'
+    | '/account/offers'
     | '/account/profile'
     | '/account/wallets'
+    | '/account/watchlist'
     | '/orders/$orderId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/cart'
+    | '/creators'
+    | '/learn'
     | '/login'
     | '/register'
     | '/checkout'
     | '/nft/$nftId'
+    | '/account/activity'
+    | '/account/downloads'
+    | '/account/offers'
     | '/account/profile'
     | '/account/wallets'
+    | '/account/watchlist'
     | '/orders/$orderId'
   id:
     | '__root__'
     | '/'
     | '/_auth'
     | '/cart'
+    | '/creators'
+    | '/learn'
     | '/login'
     | '/register'
     | '/_auth/checkout'
     | '/nft/$nftId'
+    | '/_auth/account/activity'
+    | '/_auth/account/downloads'
+    | '/_auth/account/offers'
     | '/_auth/account/profile'
     | '/_auth/account/wallets'
+    | '/_auth/account/watchlist'
     | '/_auth/orders/$orderId'
   fileRoutesById: FileRoutesById
 }
@@ -146,6 +218,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRouteWithChildren
   CartRoute: typeof CartRoute
+  CreatorsRoute: typeof CreatorsRoute
+  LearnRoute: typeof LearnRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
   NftNftIdRoute: typeof NftNftIdRoute
@@ -172,6 +246,20 @@ declare module '@tanstack/react-router' {
       path: '/cart'
       fullPath: '/cart'
       preLoaderRoute: typeof CartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/creators': {
+      id: '/creators'
+      path: '/creators'
+      fullPath: '/creators'
+      preLoaderRoute: typeof CreatorsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/learn': {
+      id: '/learn'
+      path: '/learn'
+      fullPath: '/learn'
+      preLoaderRoute: typeof LearnRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -202,6 +290,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NftNftIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_auth/account/activity': {
+      id: '/_auth/account/activity'
+      path: '/account/activity'
+      fullPath: '/account/activity'
+      preLoaderRoute: typeof AuthAccountActivityRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/account/downloads': {
+      id: '/_auth/account/downloads'
+      path: '/account/downloads'
+      fullPath: '/account/downloads'
+      preLoaderRoute: typeof AuthAccountDownloadsRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/account/offers': {
+      id: '/_auth/account/offers'
+      path: '/account/offers'
+      fullPath: '/account/offers'
+      preLoaderRoute: typeof AuthAccountOffersRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/account/profile': {
       id: '/_auth/account/profile'
       path: '/account/profile'
@@ -216,6 +325,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthAccountWalletsRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/account/watchlist': {
+      id: '/_auth/account/watchlist'
+      path: '/account/watchlist'
+      fullPath: '/account/watchlist'
+      preLoaderRoute: typeof AuthAccountWatchlistRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/orders/$orderId': {
       id: '/_auth/orders/$orderId'
       path: '/orders/$orderId'
@@ -228,15 +344,23 @@ declare module '@tanstack/react-router' {
 
 interface AuthRouteChildren {
   AuthCheckoutRoute: typeof AuthCheckoutRoute
+  AuthAccountActivityRoute: typeof AuthAccountActivityRoute
+  AuthAccountDownloadsRoute: typeof AuthAccountDownloadsRoute
+  AuthAccountOffersRoute: typeof AuthAccountOffersRoute
   AuthAccountProfileRoute: typeof AuthAccountProfileRoute
   AuthAccountWalletsRoute: typeof AuthAccountWalletsRoute
+  AuthAccountWatchlistRoute: typeof AuthAccountWatchlistRoute
   AuthOrdersOrderIdRoute: typeof AuthOrdersOrderIdRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthCheckoutRoute: AuthCheckoutRoute,
+  AuthAccountActivityRoute: AuthAccountActivityRoute,
+  AuthAccountDownloadsRoute: AuthAccountDownloadsRoute,
+  AuthAccountOffersRoute: AuthAccountOffersRoute,
   AuthAccountProfileRoute: AuthAccountProfileRoute,
   AuthAccountWalletsRoute: AuthAccountWalletsRoute,
+  AuthAccountWatchlistRoute: AuthAccountWatchlistRoute,
   AuthOrdersOrderIdRoute: AuthOrdersOrderIdRoute,
 }
 
@@ -246,6 +370,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRouteWithChildren,
   CartRoute: CartRoute,
+  CreatorsRoute: CreatorsRoute,
+  LearnRoute: LearnRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
   NftNftIdRoute: NftNftIdRoute,

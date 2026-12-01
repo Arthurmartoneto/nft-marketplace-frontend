@@ -126,6 +126,19 @@ export const RegisterInput = z.object({
 })
 export type RegisterInput = z.infer<typeof RegisterInput>
 
+/** Recuperação de senha (simulada): a resposta nunca revela se a conta existe. */
+export const PasswordResetInput = z.object({ email: z.email('E-mail inválido') })
+export type PasswordResetInput = z.infer<typeof PasswordResetInput>
+
+/** Login social simulado: o servidor encontra ou cria a conta de demonstração do provedor. */
+export const SocialProvider = z.enum(['google', 'facebook'])
+export type SocialProvider = z.infer<typeof SocialProvider>
+
+export const SOCIAL_PROVIDER_LABEL: Record<SocialProvider, string> = { google: 'Google', facebook: 'Facebook' }
+
+export const SocialLoginInput = z.object({ provider: SocialProvider })
+export type SocialLoginInput = z.infer<typeof SocialLoginInput>
+
 export const ProfileInput = z.object({
   name: RegisterInput.shape.name,
   username: RegisterInput.shape.username,
@@ -234,6 +247,23 @@ export type CatalogPage = z.infer<typeof CatalogPage>
 
 export const FeaturedResponse = z.object({ items: z.array(NftSummary) })
 
+/** Artista com o total de obras no catálogo (página "Criadores"). */
+export const ArtistSummary = z.extend(Artist, { nftCount: z.int().check(z.nonnegative()) })
+export type ArtistSummary = z.infer<typeof ArtistSummary>
+
+export const ArtistList = z.object({ items: z.array(ArtistSummary) })
+export type ArtistList = z.infer<typeof ArtistList>
+
+/* ------------------------------------------------------------------ */
+/* Newsletter                                                          */
+/* ------------------------------------------------------------------ */
+
+export const NewsletterInput = z.object({ email: z.email('E-mail inválido') })
+export type NewsletterInput = z.infer<typeof NewsletterInput>
+
+export const NewsletterSubscription = z.object({ email: z.string(), subscribedAt: z.iso.datetime() })
+export type NewsletterSubscription = z.infer<typeof NewsletterSubscription>
+
 /* ------------------------------------------------------------------ */
 /* Favoritos                                                           */
 /* ------------------------------------------------------------------ */
@@ -301,6 +331,10 @@ export const Coupon = z.object({
   percentBps: z.int().check(z.nonnegative()),
 })
 export type Coupon = z.infer<typeof Coupon>
+
+/** Cupons promocionais ativos (`GET /coupons`). */
+export const CouponList = z.object({ items: z.array(Coupon) })
+export type CouponList = z.infer<typeof CouponList>
 
 export const Quote = z.object({
   id: z.string(),

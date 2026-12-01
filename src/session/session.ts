@@ -3,7 +3,7 @@
  * Login/logout/troca de usuário limpam o cache privado e reabrem o socket.
  */
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import type { Session } from '@/contracts'
+import type { Session, SocialProvider } from '@/contracts'
 import { guestCartStore, isApiError, tokenStore } from '@/api/client'
 import { api } from '@/api/endpoints'
 import { keys, queryClient } from '@/api/queries'
@@ -64,6 +64,16 @@ export async function startSession(session: Session) {
     }
   }
   void realtime.connect(session.token, session.user.id)
+}
+
+/**
+ * Login social (simulado pela API): depois da resposta, segue exatamente o caminho do login
+ * por senha (`startSession`: token, merge do carrinho de visitante, socket).
+ */
+export async function loginSocial(provider: SocialProvider): Promise<Session> {
+  const session = await api.auth.social(provider)
+  await startSession(session)
+  return session
 }
 
 /** Encerra localmente (logout, expiração, sessão inválida). */

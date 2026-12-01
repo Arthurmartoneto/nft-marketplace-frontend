@@ -1,6 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { CATEGORY_LABEL, type Category } from '@/contracts'
-import { announce } from '@/lib/announcer'
+import { useMutation } from '@tanstack/react-query'
+import { Loader2 } from 'lucide-react'
+import { useState } from 'react'
+import { CATEGORY_LABEL, NewsletterInput, type Category } from '@/contracts'
+import { isApiError } from '@/api/client'
+import { api } from '@/api/endpoints'
+import { CONTACT_EMAIL, CONTACT_PHONE, mailto } from '@/lib/contact'
 
 const FEATURES = [
   { mark: 'W', title: 'Segurança da carteira', text: 'Proteja sua carteira e colecione arte digital verificada com confiança.' },
@@ -10,12 +15,123 @@ const FEATURES = [
 
 const COLLECTIONS: Category[] = ['art', 'photography', 'music', 'video', 'utility']
 
-/** Itens fora do escopo (ajuda, atividade, redes sociais): texto sem link, para não simular navegação. */
-function Unavailable({ children }: { children: React.ReactNode }) {
+/** Seções do guia (`/learn#…`) que respondem a cada item da coluna de ajuda. */
+const HELP = [
+  { label: 'Central de ajuda', hash: 'ajuda' },
+  { label: 'Como comprar NFTs', hash: 'comprar' },
+  { label: 'Carteira e segurança', hash: 'carteira' },
+  { label: 'Política do mercado', hash: 'politica' },
+]
+
+/** Rotas privadas (`/_auth`): sem sessão, o guard leva ao login e volta para o destino. */
+const ACCOUNT = ['Minha coleção', 'Atividade']
+
+const SHARE_TEXT = 'Kurio: mercado de NFTs'
+
+/** Facebook, X e LinkedIn abrem o diálogo de compartilhamento com o endereço do site; Instagram e YouTube não têm um, então abrem a plataforma. */
+function socialLinks(siteUrl: string) {
+  const url = encodeURIComponent(siteUrl)
+  return [
+    { mark: 'f', name: 'Compartilhar no Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${url}` },
+    { mark: 'ig', name: 'Abrir o Instagram', href: 'https://www.instagram.com/' },
+    { mark: 'tw', name: 'Compartilhar no X', href: `https://x.com/intent/post?url=${url}&text=${encodeURIComponent(SHARE_TEXT)}` },
+    { mark: 'in', name: 'Compartilhar no LinkedIn', href: `https://www.linkedin.com/sharing/share-offsite/?url=${url}` },
+    { mark: 'yt', name: 'Abrir o YouTube', href: 'https://www.youtube.com/' },
+  ]
+}
+
+/**
+ * Newsletter: `POST /newsletter` registra o endereço no servidor simulado (nenhum e-mail é enviado).
+ * Validação no envio com o schema do contrato; erro por campo da API cai no mesmo lugar.
+ */
+function NewsletterForm() {
+  const [email, setEmail] = useState('')
+  const [fieldError, setFieldError] = useState<string | null>(null)
+  const subscribe = useMutation({ mutationFn: api.newsletter.subscribe })
+
+  const apiFieldError = isApiError(subscribe.error) ? subscribe.error.fields.email : undefined
+  const invalid = fieldError ?? apiFieldError ?? null
+  const failed = subscribe.isError && !apiFieldError
+
+  const submit = (e?: React.FormEvent) => {
+    e?.preventDefault()
+    if (subscribe.isPending) return
+    const value = email.trim()
+    const parsed = NewsletterInput.safeParse({ email: value })
+    if (!parsed.success) {
+      subscribe.reset()
+      setFieldError(value ? (parsed.error.issues[0]?.message ?? 'E-mail inválido') : 'Informe seu e-mail')
+      document.getElementById('newsletter-email')?.focus()
+      return
+    }
+    setFieldError(null)
+    subscribe.mutate(parsed.data, { onSuccess: () => setEmail('') })
+  }
+
   return (
-    <span className="cursor-not-allowed" aria-disabled="true" title="Indisponível nesta versão">
-      {children}
-    </span>
+    <form className="pl-4" onSubmit={submit} noValidate data-testid="newsletter-form">
+      <p className="text-lg font-bold leading-4">Antecipe-se ao próximo lançamento</p>
+      <div className="mt-5 flex">
+        <label htmlFor="newsletter-email" className="sr-only">
+          Endereço para a newsletter
+        </label>
+        <input
+          id="newsletter-email"
+          type="email"
+          inputMode="email"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value)
+            if (fieldError) setFieldError(null)
+            if (subscribe.isError || subscribe.isSuccess) subscribe.reset()
+          }}
+          placeholder="digite seu e-mail..."
+          autoComplete="email"
+          aria-invalid={!!invalid}
+          aria-describedby="newsletter-status newsletter-hint"
+          className="h-10 min-w-0 flex-1 border border-transparent bg-surface-2 px-3 text-sm text-foreground placeholder:text-secondary aria-[invalid=true]:border-danger"
+        />
+        <button
+          type="submit"
+          aria-busy={subscribe.isPending || undefined}
+          aria-disabled={subscribe.isPending || undefined}
+          className="inline-flex h-10 min-w-[88px] items-center justify-center gap-2 rounded-r-[var(--radius-md)] bg-primary px-4 text-lg font-bold text-primary-foreground transition-colors hover:bg-primary-strong aria-disabled:opacity-70"
+        >
+          {subscribe.isPending ? (
+            <>
+              <Loader2 className="size-5 animate-spin" aria-hidden />
+              <span className="sr-only">Enviando…</span>
+            </>
+          ) : (
+            'Enviar'
+          )}
+        </button>
+      </div>
+      {/* Região sempre presente: validação, sucesso e falha são anunciados por leitores de tela. */}
+      <div id="newsletter-status" aria-live="polite" className="text-[13px] leading-[22px]" data-testid="newsletter-status">
+        {invalid ? (
+          <p className="mt-2 text-danger">
+            <span aria-hidden>⚠ </span>
+            {invalid}
+          </p>
+        ) : failed ? (
+          <p className="mt-2 text-danger">
+            <span aria-hidden>⚠ </span>
+            Não foi possível registrar a inscrição: {subscribe.error.message}{' '}
+            <button type="button" onClick={() => submit()} className="font-bold text-accent underline underline-offset-4 hover:no-underline">
+              Tentar de novo
+            </button>
+          </p>
+        ) : subscribe.isSuccess ? (
+          <p className="mt-2 text-foreground">
+            Inscrição registrada para <strong className="break-all">{subscribe.data.email}</strong> no ambiente simulado. Nenhum e-mail real é enviado.
+          </p>
+        ) : null}
+      </div>
+      <p id="newsletter-hint" className="mt-4 text-[13px] leading-[22px] text-muted">
+        Receba lançamentos selecionados, histórias de criadores e novidades do mercado.
+      </p>
+    </form>
   )
 }
 
@@ -34,38 +150,22 @@ export function Footer() {
               <p className="mt-2 max-w-[22ch] text-sm leading-[22px] text-muted">{f.text}</p>
             </div>
           ))}
-          <form
-            className="pl-4"
-            onSubmit={(e) => {
-              e.preventDefault()
-              announce('A newsletter não faz parte desta versão. Nenhum e-mail foi cadastrado.', 'info')
-            }}
-          >
-            <p className="text-lg font-bold leading-4">Antecipe-se ao próximo lançamento</p>
-            <div className="mt-5 flex">
-              <label htmlFor="newsletter-email" className="sr-only">
-                Endereço para a newsletter (indisponível nesta versão)
-              </label>
-              <input
-                id="newsletter-email"
-                type="email"
-                placeholder="digite seu e-mail..."
-                autoComplete="off"
-                className="h-10 min-w-0 flex-1 bg-surface-2 px-3 text-sm text-foreground placeholder:text-secondary"
-              />
-              <button type="submit" className="h-10 rounded-r-[var(--radius-md)] bg-primary px-4 text-lg font-bold text-primary-foreground transition-colors hover:bg-primary-strong">
-                Enviar
-              </button>
-            </div>
-            <p className="mt-4 text-[13px] leading-[22px] text-muted">Receba lançamentos selecionados, histórias de criadores e novidades do mercado.</p>
-          </form>
+          <NewsletterForm />
         </div>
 
         <div className="grid grid-cols-4 items-center gap-6 bg-surface-2 px-8 py-6 text-sm">
           <p className="text-xs font-bold tracking-[0.1em]">KURIO</p>
           <p className="leading-[22px]">Feito para colecionadores, criadores e cultura</p>
-          <p>contato@email.com</p>
-          <p>+55 11 4002 8922</p>
+          <p>
+            <a href={mailto()} className="hover:text-accent">
+              {CONTACT_EMAIL}
+            </a>
+          </p>
+          <p>
+            <a href={CONTACT_PHONE.href} className="hover:text-accent">
+              {CONTACT_PHONE.label}
+            </a>
+          </p>
         </div>
 
         <div className="grid grid-cols-4 gap-6 px-8 pb-10 pt-8 text-sm">
@@ -77,23 +177,42 @@ export function Footer() {
                   Meu perfil
                 </Link>
               </li>
-              {['Minha coleção', 'Atividade', 'Estúdio do criador', 'Lista de interesse'].map((t) => (
-                <li key={t}>
-                  <Unavailable>{t}</Unavailable>
+              {ACCOUNT.map((label) => (
+                <li key={label}>
+                  <Link to="/account/activity" className="hover:text-accent">
+                    {label}
+                  </Link>
                 </li>
               ))}
+              <li>
+                <Link to="/creators" className="hover:text-accent">
+                  Estúdio do criador
+                </Link>
+              </li>
+              <li>
+                <Link to="/account/watchlist" className="hover:text-accent">
+                  Lista de interesse
+                </Link>
+              </li>
             </ul>
           </nav>
-          <div>
+          <nav aria-label="Central de ajuda">
             <p className="text-lg font-bold">Central de ajuda</p>
             <ul className="mt-2 leading-[30px]">
-              {['Central de ajuda', 'Como comprar NFTs', 'Carteira e segurança', 'Política do mercado', 'Denunciar item'].map((t) => (
-                <li key={t}>
-                  <Unavailable>{t}</Unavailable>
+              {HELP.map((h) => (
+                <li key={h.hash}>
+                  <Link to="/learn" hash={h.hash} className="hover:text-accent">
+                    {h.label}
+                  </Link>
                 </li>
               ))}
+              <li>
+                <a href={mailto('Denúncia de item na Kurio')} className="hover:text-accent">
+                  Denunciar item
+                </a>
+              </li>
             </ul>
-          </div>
+          </nav>
           <nav aria-label="Coleções">
             <p className="text-lg font-bold">Coleções</p>
             <ul className="mt-2 leading-[30px]">
@@ -108,10 +227,19 @@ export function Footer() {
           </nav>
           <div>
             <p className="text-lg font-bold">Redes sociais</p>
-            <ul className="mt-3 flex gap-2" aria-label="Redes sociais (indisponíveis nesta versão)">
-              {['f', 'ig', 'tw', 'in', 'yt'].map((n) => (
-                <li key={n} className="grid size-8 cursor-not-allowed place-items-center rounded-[var(--radius-md)] border border-primary text-xs font-bold text-accent" aria-hidden>
-                  {n}
+            <ul className="mt-3 flex gap-2" aria-label="Redes sociais">
+              {socialLinks(window.location.origin).map((s) => (
+                <li key={s.mark}>
+                  <a
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${s.name} (abre em nova aba)`}
+                    title={s.name}
+                    className="grid size-8 place-items-center rounded-[var(--radius-md)] border border-primary text-xs font-bold text-accent transition-colors hover:bg-primary/15"
+                  >
+                    <span aria-hidden>{s.mark}</span>
+                  </a>
                 </li>
               ))}
             </ul>

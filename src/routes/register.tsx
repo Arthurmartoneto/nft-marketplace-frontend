@@ -70,7 +70,7 @@ function RegisterPage() {
           Criar conta
         </Button>
       </form>
-      <SocialLogin />
+      <SocialLogin redirect={search.redirect} />
     </AuthLayout>
   )
 }

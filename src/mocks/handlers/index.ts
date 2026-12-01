@@ -9,15 +9,22 @@ import {
   CouponInput,
   CreateOrderInput,
   LoginInput,
+  NewsletterInput,
   Network,
   PAGE_SIZE,
   PasswordInput,
+  PasswordResetInput,
+  SOCIAL_PROVIDER_LABEL,
+  SocialLoginInput,
   ProfileInput,
   QuoteInput,
   RegisterInput,
   SortOption,
   WalletInput,
+  type ArtistList,
+  type ArtistSummary,
   type CatalogPage,
+  type NewsletterSubscription,
   type Session,
   type Wallet,
 } from '@/contracts'
@@ -43,7 +50,7 @@ import {
 } from '../domain'
 import { realtimeHandler } from '../realtime'
 import { getScenario, once } from '../scenarios'
-import { FEATURED_IDS } from '../seed'
+import { FEATURED_IDS, coupons as seedCoupons } from '../seed'
 import { Ctx, ok, r } from '../http'
 import { delay } from 'msw'
 
@@ -102,6 +109,36 @@ const auth = [
     if (t) delete db().sessions[t]
     persist()
     return new Response(null, { status: 204 })
+  }),
+
+  /** Recuperação de senha simulada: valida o endereço e responde 202 exista ou não a conta (nenhum e-mail é enviado). */
+  r.post('/auth/password-reset', async (ctx) => {
+    await ctx.body(PasswordResetInput)
+    return new Response(null, { status: 202 })
+  }),
+
+  /** Login social simulado: encontra ou cria a conta de demonstração do provedor e abre a mesma sessão do login. */
+  r.post('/auth/social', async (ctx) => {
+    const { provider } = await ctx.body(SocialLoginInput)
+    const id = `user-social-${provider}`
+    if (!db().users[id]) {
+      db().users[id] = {
+        user: {
+          id,
+          name: `Colecionador ${SOCIAL_PROVIDER_LABEL[provider]}`,
+          username: `colecionador_${provider}`,
+          email: `${provider}@social.nftmarket.test`,
+          bio: '',
+          avatarUrl: null,
+        },
+        salt: randomId('salt'),
+        // Sem senha local: nenhum hash PBKDF2 é vazio, então esta conta só entra pelo provedor.
+        passwordHash: '',
+      }
+      db().favorites[id] = []
+      db().wallets[id] = []
+    }
+    return ok(openSession(id))
   }),
 ]
 
@@ -184,6 +221,40 @@ const catalog = [
     },
     { read: true },
   ),
+
+  /** Artistas com obras no catálogo (derivado dos NFTs), do maior para o menor acervo. */
+  r.get(
+    '/artists',
+    () => {
+      const all = getScenario().emptyCatalog ? [] : Object.values(db().nfts)
+      const byId = new Map<string, ArtistSummary>()
+      for (const n of all) {
+        const entry = byId.get(n.artist.id)
+        if (entry) entry.nftCount += 1
+        else byId.set(n.artist.id, { ...n.artist, nftCount: 1 })
+      }
+      const items = [...byId.values()].sort((a, b) => b.nftCount - a.nftCount || a.name.localeCompare(b.name))
+      return ok({ items } satisfies ArtistList)
+    },
+    { read: true },
+  ),
+]
+
+/* ------------------------------ Newsletter ------------------------------ */
+
+const newsletter = [
+  /** Só registra o endereço no estado simulado: nenhum e-mail é enviado. Repetir o mesmo endereço devolve a inscrição existente. */
+  r.post('/newsletter', async (ctx) => {
+    const input = await ctx.body(NewsletterInput)
+    const list = (db().newsletter ??= {})
+    const key = input.email.toLowerCase()
+    const existing = list[key]
+    if (existing) return ok({ email: key, subscribedAt: existing } satisfies NewsletterSubscription)
+    const subscribedAt = new Date().toISOString()
+    list[key] = subscribedAt
+    persist()
+    return ok({ email: key, subscribedAt } satisfies NewsletterSubscription, { status: 201 })
+  }),
 ]
 
 /* ------------------------------ Favoritos ------------------------------ */
@@ -376,6 +447,12 @@ const account = [
     persist()
     return ok(u.user)
   }),
+  r.delete('/me/avatar', (ctx) => {
+    const u = ctx.user()
+    u.user.avatarUrl = null
+    persist()
+    return ok(u.user)
+  }),
   r.put('/me/password', async (ctx) => {
     const u = ctx.user()
     const input = await ctx.body(PasswordInput)
@@ -442,4 +519,17 @@ const account = [
   }),
 ]
 
-export const handlers = [...auth, ...catalog, ...favorites, ...cart, ...orders, ...account, realtimeHandler]
+/* ------------------------------ Ofertas ------------------------------ */
+
+/** Cupons promocionais ainda válidos (os mesmos que `PUT /cart/coupon` aceita). */
+const offers = [
+  r.get('/coupons', () =>
+    ok({
+      items: seedCoupons
+        .filter((c) => Date.parse(c.expiresAt) > Date.now())
+        .map(({ code, description, percentBps }) => ({ code, description, percentBps })),
+    }),
+  ),
+]
+
+export const handlers = [...auth, ...catalog, ...newsletter, ...favorites, ...cart, ...orders, ...account, ...offers, realtimeHandler]

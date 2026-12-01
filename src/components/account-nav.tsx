@@ -1,17 +1,9 @@
-import { Link, useNavigate } from '@tanstack/react-router'
-import { BadgePercent, Download, Heart, LogOut, ShoppingCart, TriangleAlert, User, Wallet, type LucideIcon } from 'lucide-react'
+import { Link, useLocation, useNavigate } from '@tanstack/react-router'
+import { BadgePercent, Download, Heart, LogOut, ShoppingCart, TriangleAlert, User, Wallet } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { MobileTopBar } from '@/components/layout/mobile-top-bar'
 import { announce } from '@/lib/announcer'
 import { logout } from '@/session/session'
-
-/** Seções do Figma que estão fora do escopo: aparecem no menu como indisponíveis, sem navegar. */
-const UNAVAILABLE: { label: string; icon: LucideIcon }[] = [
-  { label: 'Atividade', icon: ShoppingCart },
-  { label: 'Lista de interesse', icon: Heart },
-  { label: 'Ofertas', icon: BadgePercent },
-  { label: 'Arquivos baixados', icon: Download },
-  { label: 'Suporte', icon: TriangleAlert },
-]
 
 /**
  * Linha do menu. Mobile: aba com barra inferior numa faixa rolável.
@@ -20,6 +12,7 @@ const UNAVAILABLE: { label: string; icon: LucideIcon }[] = [
 const row =
   'flex min-h-11 shrink-0 items-center gap-3 whitespace-nowrap border-b-2 border-transparent px-3 text-[15px] tracking-wide transition-colors lg:h-[45px] lg:w-full lg:border-b-0 lg:border-l-[6px] lg:pl-2.5'
 const rowLink = `${row} text-muted hover:text-accent [&.active]:border-primary [&.active]:text-accent`
+const icon = 'size-[18px] shrink-0'
 
 /** Menu lateral "Meu perfil" (desktop) / faixa de abas rolável (mobile). */
 export function AccountNav() {
@@ -30,32 +23,66 @@ export function AccountNav() {
     void navigate({ to: '/' })
   }
 
+  // Mobile: a faixa rola na horizontal; ao trocar de página, o item ativo é centralizado.
+  // Só mexe no scroll da própria lista (não usa scrollIntoView, que também rolaria a página).
+  const listRef = useRef<HTMLUListElement>(null)
+  const pathname = useLocation({ select: (l) => l.pathname })
+  useEffect(() => {
+    const list = listRef.current
+    const active = list?.querySelector<HTMLElement>('a.active')
+    if (!list || !active || list.scrollWidth <= list.clientWidth) return
+    list.scrollLeft = active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2
+  }, [pathname])
+
   return (
     <div className="-mx-6 mb-6 border-b border-line lg:mx-0 lg:mb-0 lg:border-b-0 lg:bg-surface lg:pb-3 lg:pt-4">
       <h1 className="sr-only lg:not-sr-only lg:mb-2 lg:px-2.5 lg:text-lg lg:font-bold">Meu perfil</h1>
       <nav aria-label="Conta">
-        <ul className="relative flex max-w-full overflow-x-auto px-3 lg:block lg:overflow-visible lg:px-0">
+        {/* `relative` + `max-w-full overflow-x-auto`: a faixa rola por dentro e nunca alarga a página. */}
+        <ul ref={listRef} className="relative flex max-w-full overflow-x-auto px-3 lg:block lg:overflow-visible lg:px-0">
           <li>
             <Link to="/account/profile" className={rowLink}>
-              <User className="size-[18px] shrink-0" aria-hidden />
+              <User className={icon} aria-hidden />
               Dados do perfil
             </Link>
           </li>
           <li>
             <Link to="/account/wallets" search={{ returnTo: undefined }} className={rowLink}>
-              <Wallet className="size-[18px] shrink-0" aria-hidden />
+              <Wallet className={icon} aria-hidden />
               Carteiras
             </Link>
           </li>
-          {UNAVAILABLE.map(({ label, icon: Icon }) => (
-            <li key={label}>
-              <span className={`${row} cursor-not-allowed text-secondary`} aria-disabled="true" title="Indisponível nesta versão">
-                <Icon className="size-[18px] shrink-0" aria-hidden />
-                {label}
-                <span className="sr-only"> (indisponível nesta versão)</span>
-              </span>
-            </li>
-          ))}
+          <li>
+            <Link to="/account/activity" className={rowLink}>
+              <ShoppingCart className={icon} aria-hidden />
+              Atividade
+            </Link>
+          </li>
+          <li>
+            <Link to="/account/watchlist" className={rowLink}>
+              <Heart className={icon} aria-hidden />
+              Lista de interesse
+            </Link>
+          </li>
+          <li>
+            <Link to="/account/offers" className={rowLink}>
+              <BadgePercent className={icon} aria-hidden />
+              Ofertas
+            </Link>
+          </li>
+          <li>
+            <Link to="/account/downloads" className={rowLink}>
+              <Download className={icon} aria-hidden />
+              Arquivos baixados
+            </Link>
+          </li>
+          <li>
+            {/* Central de ajuda: seção da página pública "Aprenda". */}
+            <Link to="/learn" hash="ajuda" className={rowLink}>
+              <TriangleAlert className={icon} aria-hidden />
+              Suporte
+            </Link>
+          </li>
           <li className="lg:mt-1 lg:border-t lg:border-border lg:pt-1">
             {/*
               Link (e não botão) de propósito: leva ao início depois de encerrar a sessão e
@@ -69,7 +96,7 @@ export function AccountNav() {
                 void doLogout()
               }}
             >
-              <LogOut className="size-[18px] shrink-0" aria-hidden />
+              <LogOut className={icon} aria-hidden />
               Sair
             </Link>
           </li>

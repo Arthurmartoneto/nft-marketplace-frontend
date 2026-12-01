@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Heart } from 'lucide-react'
+import { Tabs } from 'radix-ui'
 import { useEffect, useState } from 'react'
 import * as z from 'zod/mini'
 import { CATEGORY_LABEL, NETWORK_LABEL, type NftDetail } from '@/contracts'
@@ -10,8 +11,10 @@ import { MobileTopBar } from '@/components/layout/mobile-top-bar'
 import { EditionChips } from '@/components/nft-detail/edition-chips'
 import { FavoriteButton } from '@/components/nft-detail/favorite-button'
 import { Gallery } from '@/components/nft-detail/gallery'
+import { LikesPanel } from '@/components/nft-detail/likes-panel'
 import { DesktopPurchase, MobilePurchaseBar, type PurchaseProps } from '@/components/nft-detail/purchase'
 import { RelatedNfts } from '@/components/nft-detail/related-nfts'
+import { ShareButton } from '@/components/nft-detail/share-button'
 import { useIsDesktop } from '@/components/nft-detail/use-is-desktop'
 import { NotFound } from '@/components/route-states'
 import { Button } from '@/components/ui/button'
@@ -30,6 +33,9 @@ export const Route = createFileRoute('/nft/$nftId')({
 
 /** Grade de 1200 px (com respiro lateral quando a janela é menor que o frame de 1440). */
 const container = 'mx-auto w-full max-w-[1248px] lg:px-6'
+
+const tab =
+  '-mb-px min-h-11 border-b-2 border-transparent text-left text-base text-muted transition-colors hover:text-accent data-[state=active]:border-primary data-[state=active]:font-bold data-[state=active]:text-accent'
 
 function NftPage() {
   const { nftId } = Route.useParams()
@@ -211,6 +217,8 @@ function NftView({ nft }: { nft: NftDetail }) {
                   </div>
                 )}
               </dl>
+
+              <ShareButton name={nft.name} className="min-h-11 lg:min-h-0" />
             </section>
           </div>
         </div>
@@ -218,54 +226,48 @@ function NftView({ nft }: { nft: NftDetail }) {
 
       <div className={cn(container, 'px-6')}>
         <section aria-label="Informações do NFT" className="mt-12 lg:mt-20">
-          <div role="tablist" aria-label="Informações do NFT" className="flex flex-wrap gap-x-8 border-b border-line">
-            <button
-              type="button"
-              role="tab"
-              id="tab-details"
-              aria-selected="true"
-              aria-controls="panel-details"
-              className="-mb-px min-h-11 border-b-2 border-primary text-base font-bold text-accent"
-            >
-              Detalhes do NFT
-            </button>
-            {/* Não há dados de avaliações nesta versão: a aba existe só como indicação, desabilitada. */}
-            <button
-              type="button"
-              role="tab"
-              aria-selected="false"
-              aria-disabled="true"
-              tabIndex={-1}
-              title="Avaliações não estão disponíveis nesta versão"
-              className="-mb-px min-h-11 cursor-not-allowed border-b-2 border-transparent text-left text-base text-secondary"
-            >
-              Avaliações de colecionadores <span className="text-sm">(indisponível)</span>
-            </button>
-          </div>
+          {/* Abas de verdade (Radix): setas alternam, Tab entra no painel. Volta a "Detalhes" ao trocar de NFT. */}
+          <Tabs.Root key={nft.id} defaultValue="details">
+            <Tabs.List aria-label="Informações do NFT" className="flex flex-wrap gap-x-8 border-b border-line">
+              <Tabs.Trigger value="details" className={tab}>
+                Detalhes do NFT
+              </Tabs.Trigger>
+              {/* O contrato não tem avaliações: a aba mostra o que existe de fato, as curtidas. */}
+              <Tabs.Trigger value="likes" className={tab}>
+                Curtidas de colecionadores ({nft.likes})
+              </Tabs.Trigger>
+            </Tabs.List>
 
-          <div role="tabpanel" id="panel-details" aria-labelledby="tab-details" className="space-y-4 pt-4 text-sm leading-[22px] text-muted">
-            <p className="hidden whitespace-pre-line lg:block">{nft.description}</p>
-            <dl className="space-y-4">
-              <div>
-                <dt className="font-bold text-foreground">Rede:</dt>
-                <dd>
-                  Cunhado na {NETWORK_LABEL[nft.network]} em {mintedAt}.
-                </dd>
-              </div>
-              <div>
-                <dt className="font-bold text-foreground">Contrato:</dt>
-                <dd title={nft.contractAddress}>{shortAddress(nft.contractAddress)}</dd>
-              </div>
-              <div>
-                <dt className="font-bold text-foreground">Artista:</dt>
-                <dd className="mt-1 flex items-center gap-2">
-                  <img src={nft.artist.avatarUrl} alt="" width={24} height={24} loading="lazy" className="size-6 rounded-full" />
-                  {nft.artist.name}
-                </dd>
-              </div>
-            </dl>
-            <p>Histórico de atividade, ofertas e avaliações não estão disponíveis nesta versão.</p>
-          </div>
+            <Tabs.Content value="details" className="space-y-4 pt-4 text-sm leading-[22px] text-muted">
+              <p className="hidden whitespace-pre-line lg:block">{nft.description}</p>
+              <dl className="space-y-4">
+                <div>
+                  <dt className="font-bold text-foreground">Rede:</dt>
+                  <dd>
+                    Cunhado na {NETWORK_LABEL[nft.network]} em {mintedAt}.
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-bold text-foreground">Contrato:</dt>
+                  <dd title={nft.contractAddress}>{shortAddress(nft.contractAddress)}</dd>
+                </div>
+                <div>
+                  <dt className="font-bold text-foreground">Artista:</dt>
+                  <dd className="mt-1 flex items-center gap-2">
+                    <img src={nft.artist.avatarUrl} alt="" width={24} height={24} loading="lazy" className="size-6 rounded-full" />
+                    <Link to="/" search={{ q: nft.artist.name }} hash="catalogo" className="underline underline-offset-4 hover:text-accent" title="Ver obras deste artista no mercado">
+                      {nft.artist.name}
+                    </Link>
+                  </dd>
+                </div>
+              </dl>
+              <p>Histórico de atividade e ofertas não fazem parte desta versão.</p>
+            </Tabs.Content>
+
+            <Tabs.Content value="likes" className="pt-4">
+              <LikesPanel nft={nft} />
+            </Tabs.Content>
+          </Tabs.Root>
         </section>
 
         <RelatedNfts nft={nft} />

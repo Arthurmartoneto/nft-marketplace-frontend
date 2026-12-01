@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { Heart, Home, LogIn, LogOut, ScanLine, Search, ShoppingCart, User } from 'lucide-react'
+import { Heart, Home, LogIn, LogOut, Search, ShoppingCart, User } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { useCart } from '@/features/cart'
 import { logout, useSession } from '@/session/session'
@@ -46,12 +46,21 @@ export function useLogout() {
 }
 
 /** "Mercado" fica ativo em todo o fluxo de compra (detalhe, carrinho, pagamento, recibo). */
-function useSection(): 'inicio' | 'mercado' | 'conta' | 'outro' {
+function useSection(): 'inicio' | 'mercado' | 'criadores' | 'aprenda' | 'conta' | 'outro' {
   const path = useRouterState({ select: (s) => s.location.pathname })
   if (path === '/') return 'inicio'
   if (/^\/(nft|cart|checkout|orders)/.test(path)) return 'mercado'
+  if (path.startsWith('/creators')) return 'criadores'
+  if (path.startsWith('/learn')) return 'aprenda'
   if (path.startsWith('/account')) return 'conta'
   return 'outro'
+}
+
+/** Espera o campo existir (a rota "/" pode ainda estar montando) e leva o foco até ele. */
+function focusCatalogSearch(tries = 30) {
+  const input = document.getElementById('catalog-search')
+  if (input) return input.focus()
+  if (tries > 0) requestAnimationFrame(() => focusCatalogSearch(tries - 1))
 }
 
 const navItem = 'relative flex h-[45px] items-start pt-1 text-base transition-colors hover:text-accent'
@@ -66,7 +75,7 @@ export function Header() {
 
   const focusSearch = async () => {
     await navigate({ to: '/', search: (prev) => prev, hash: 'catalogo' })
-    requestAnimationFrame(() => document.getElementById('catalog-search')?.focus())
+    focusCatalogSearch()
   }
 
   return (
@@ -82,13 +91,12 @@ export function Header() {
           <Link to="/" hash="catalogo" className={cn(navItem, section === 'mercado' && navActive)}>
             Mercado
           </Link>
-          {/* Páginas editoriais estão fora do escopo: aparecem como indisponíveis, sem simular navegação. */}
-          <span className={cn(navItem, 'cursor-not-allowed text-secondary hover:text-secondary')} aria-disabled="true" title="Indisponível nesta versão">
+          <Link to="/creators" className={cn(navItem, section === 'criadores' && navActive)} aria-current={section === 'criadores' ? 'page' : undefined}>
             Criadores
-          </span>
-          <span className={cn(navItem, 'cursor-not-allowed text-secondary hover:text-secondary')} aria-disabled="true" title="Indisponível nesta versão">
+          </Link>
+          <Link to="/learn" className={cn(navItem, section === 'aprenda' && navActive)} aria-current={section === 'aprenda' ? 'page' : undefined}>
             Aprenda
-          </span>
+          </Link>
         </nav>
         <div className="flex h-[45px] w-56 items-center justify-end gap-2">
           <RealtimeIndicator />
@@ -130,20 +138,28 @@ export function Header() {
 }
 
 /**
- * Navegação inferior do mobile (frame "Mobile / Início"): início, favoritos, ação central,
+ * Navegação inferior do mobile (frame "Mobile / Início"): início, lista de interesse, busca (ação central),
  * carrinho e conta. Aparece no catálogo e na conta; telas de compra têm a própria barra de ação.
  */
 export function BottomNav() {
   const { user } = useSession()
   const doLogout = useLogout()
   const section = useSection()
+  const navigate = useNavigate()
   const path = useRouterState({ select: (s) => s.location.pathname })
   const [open, setOpen] = useState(false)
   const [trigger, setTrigger] = useState<HTMLElement | null>(null)
 
   if (section === 'mercado' || path === '/login' || path === '/register') return null
 
+  // No mobile o campo de busca fica no topo da página inicial: navega até lá (se preciso) e foca o campo.
+  const goToSearch = async () => {
+    if (path !== '/') await navigate({ to: '/' })
+    focusCatalogSearch()
+  }
+
   const item = 'grid size-12 place-items-center rounded-full text-secondary transition-colors hover:text-accent'
+  const watchlist = path.startsWith('/account/watchlist')
   return (
     <>
       {/* Reserva o espaço da barra fixa para o conteúdo não ficar atrás dela. */}
@@ -155,17 +171,18 @@ export function BottomNav() {
         <Link to="/" className={cn(item, section === 'inicio' && 'text-accent')} aria-label="Início" aria-current={section === 'inicio' ? 'page' : undefined}>
           <Home className={cn('size-6', section === 'inicio' && 'fill-current')} aria-hidden />
         </Link>
-        <span className={cn(item, 'cursor-not-allowed hover:text-secondary')} role="img" aria-label="Lista de interesse (indisponível nesta versão)" title="Indisponível nesta versão">
+        {/* Rota privada: sem sessão, o guard leva ao login e volta para a lista depois. */}
+        <Link to="/account/watchlist" className={cn(item, watchlist && 'text-accent')} aria-label="Lista de interesse" aria-current={watchlist ? 'page' : undefined}>
           <Heart className="size-6 fill-current" aria-hidden />
-        </span>
-        <span
-          className="-mt-12 grid size-16 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary-strong to-primary text-primary-foreground shadow-[0_6px_18px_rgb(0_0_0/0.5)] ring-[10px] ring-background"
-          role="img"
-          aria-label="Leitor de QR (indisponível nesta versão)"
-          title="Indisponível nesta versão"
+        </Link>
+        <button
+          type="button"
+          onClick={goToSearch}
+          aria-label="Ir para a busca"
+          className="-mt-12 grid size-16 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary-strong to-primary text-primary-foreground shadow-[0_6px_18px_rgb(0_0_0/0.5)] ring-[10px] ring-background transition-transform active:scale-95"
         >
-          <ScanLine className="size-7" aria-hidden />
-        </span>
+          <Search className="size-7" aria-hidden />
+        </button>
         <CartLink className="size-12 text-secondary" />
         <button
           type="button"

@@ -1,8 +1,12 @@
 /** Funções REST tipadas, uma por operação do contrato. */
 import * as z from 'zod/mini'
 import {
+  ArtistList,
+  NewsletterSubscription,
+  type NewsletterInput,
   Cart,
   CatalogPage,
+  CouponList,
   FeaturedResponse,
   Favorites,
   NftDetail,
@@ -21,6 +25,7 @@ import {
   type PasswordInput,
   type ProfileInput,
   type RegisterInput,
+  type SocialProvider,
   type WalletInput,
 } from '@/contracts'
 import { request, requestVoid } from './client'
@@ -33,6 +38,9 @@ export const api = {
     login: (input: LoginInput) => request(Session, { method: 'POST', url: '/auth/login', data: input }),
     session: ({ signal }: Signal = {}) => request(Session, { method: 'GET', url: '/auth/session', signal }),
     logout: () => requestVoid({ method: 'POST', url: '/auth/logout' }),
+    /** Sempre 202: a resposta não revela se o e-mail tem conta. */
+    passwordReset: (email: string) => requestVoid({ method: 'POST', url: '/auth/password-reset', data: { email } }),
+    social: (provider: SocialProvider) => request(Session, { method: 'POST', url: '/auth/social', data: { provider } }),
   },
 
   nfts: {
@@ -50,6 +58,14 @@ export const api = {
     },
     featured: ({ signal }: Signal = {}) => request(FeaturedResponse, { method: 'GET', url: '/nfts/featured', signal }),
     detail: (id: string, { signal }: Signal = {}) => request(NftDetail, { method: 'GET', url: `/nfts/${encodeURIComponent(id)}`, signal }),
+  },
+
+  artists: {
+    list: ({ signal }: Signal = {}) => request(ArtistList, { method: 'GET', url: '/artists', signal }),
+  },
+
+  newsletter: {
+    subscribe: (input: NewsletterInput) => request(NewsletterSubscription, { method: 'POST', url: '/newsletter', data: input }),
   },
 
   favorites: {
@@ -87,6 +103,7 @@ export const api = {
       form.append('avatar', file, filename)
       return request(User, { method: 'POST', url: '/me/avatar', data: form })
     },
+    removeAvatar: () => request(User, { method: 'DELETE', url: '/me/avatar' }),
     changePassword: (input: PasswordInput) => requestVoid({ method: 'PUT', url: '/me/password', data: input }),
   },
 
@@ -96,5 +113,9 @@ export const api = {
     update: (id: string, input: WalletInput) => request(Wallet, { method: 'PATCH', url: `/me/wallets/${id}`, data: input }),
     connect: (id: string, network: Network) => request(WalletConnection, { method: 'POST', url: `/me/wallets/${id}/connect`, data: { network } }),
     disconnect: (id: string, connectionId: string) => requestVoid({ method: 'DELETE', url: `/me/wallets/${id}/connect/${connectionId}` }),
+  },
+
+  coupons: {
+    list: ({ signal }: Signal = {}) => request(CouponList, { method: 'GET', url: '/coupons', signal }),
   },
 }

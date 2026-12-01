@@ -9,7 +9,6 @@ import { keys, q } from '@/api/queries'
 import { AccountShell } from '@/components/account-nav'
 import { accountButton, accountField, accountInput, formError, requiredField, sectionTitle } from '@/components/account/styles'
 import { PasswordInput as PasswordField } from '@/components/auth/password-input'
-import { announceUnavailable, UNAVAILABLE } from '@/components/auth/styles'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input, Textarea } from '@/components/ui/input'
@@ -74,10 +73,11 @@ async function resizeImage(file: File): Promise<Blob> {
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b ?? file), file.type, 0.9))
 }
 
-/** Bloco "Avatar" do Figma: miniatura redonda, "Alterar" (upload real) e "Remover". */
+/** Bloco "Avatar" do Figma: miniatura redonda, "Alterar" (upload) e "Remover" (`DELETE /me/avatar`). */
 function AvatarBlock({ user }: { user: User }) {
   const sync = useSyncUser()
   const inputRef = useRef<HTMLInputElement>(null)
+  const changeRef = useRef<HTMLButtonElement>(null)
   const [error, setError] = useState<string | null>(null)
   const upload = useMutation({
     mutationFn: async (file: File) => api.profile.uploadAvatar(file.size > 2 * 1024 * 1024 ? file : await resizeImage(file), file.name),
@@ -87,6 +87,17 @@ function AvatarBlock({ user }: { user: User }) {
       announce('Avatar atualizado.', 'success')
     },
     onError: (e) => setError(isApiError(e) ? (e.fields.avatar ?? e.message) : 'Falha no envio.'),
+  })
+  const remove = useMutation({
+    mutationFn: api.profile.removeAvatar,
+    onSuccess: (u) => {
+      sync(u)
+      setError(null)
+      announce('Avatar removido.', 'success')
+      // "Remover" fica desabilitado sem avatar: o foco passa para "Alterar" em vez de se perder.
+      changeRef.current?.focus()
+    },
+    onError: (e) => setError(isApiError(e) ? e.message : 'Não foi possível remover o avatar.'),
   })
   return (
     <div role="group" aria-labelledby="avatar-title" className="flex flex-col gap-2">
@@ -116,18 +127,27 @@ function AvatarBlock({ user }: { user: User }) {
             e.target.value = ''
           }}
         />
-        <Button type="button" className="h-11 min-w-[98px] px-5 lg:h-10" onClick={() => inputRef.current?.click()} loading={upload.isPending}>
+        <Button
+          ref={changeRef}
+          type="button"
+          className="h-11 min-w-[98px] px-5 lg:h-10"
+          onClick={() => inputRef.current?.click()}
+          loading={upload.isPending}
+          disabled={remove.isPending}
+        >
           Alterar<span className="sr-only"> avatar</span>
         </Button>
-        {/* A API não tem remoção de avatar: a ação avisa em vez de simular sucesso. */}
+        {/* Só há o que remover quando existe avatar. */}
         <button
           type="button"
-          aria-disabled="true"
-          title={UNAVAILABLE}
-          onClick={announceUnavailable}
-          className="inline-flex min-h-11 cursor-not-allowed items-center rounded-[var(--radius-sm)] text-sm tracking-wide underline-offset-4 hover:underline"
+          disabled={!user.avatarUrl || remove.isPending || upload.isPending}
+          aria-busy={remove.isPending || undefined}
+          onClick={() => remove.mutate()}
+          className="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] text-sm tracking-wide underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50"
+          data-testid="avatar-remove"
         >
-          Remover<span className="sr-only"> avatar</span>
+          {remove.isPending ? 'Removendo…' : 'Remover'}
+          <span className="sr-only"> avatar</span>
         </button>
       </div>
       <p id="avatar-hint" className="text-xs text-muted">

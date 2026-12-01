@@ -69,12 +69,18 @@ function LoginPage() {
         <Field id={form.fieldId('password')} label="Senha" error={form.errors.password} className={authField}>
           {(a) => <PasswordInput {...a} {...form.bind('password')} autoComplete="current-password" placeholder="Senha" className={authInput} />}
         </Field>
-        <ForgotPassword />
+        <ForgotPassword
+          email={form.values.email}
+          onUseAccount={(credentials) => {
+            form.setValues(credentials)
+            form.setErrors({})
+          }}
+        />
         <Button type="submit" className={cn(authSubmit, 'mt-5 lg:mt-4')} loading={login.isPending}>
           Entrar
         </Button>
       </form>
-      <SocialLogin />
+      <SocialLogin redirect={search.redirect} />
     </AuthLayout>
   )
 }

@@ -409,13 +409,13 @@ function Promos() {
 }
 
 const POSTS = [
-  { date: '12 de setembro', read: 6, title: 'Como funciona a propriedade de NFTs', text: 'Aprenda a colecionar, negociar e verificar ativos digitais.', image: 'ivory' },
-  { date: '13 de setembro', read: 2, title: '10 artistas digitais para acompanhar', text: 'Conheça criadores que moldam a cultura digital.', image: 'emerald' },
-  { date: '15 de setembro', read: 3, title: 'Raridade, atributos e procedência', text: 'Entenda raridade, procedência, direitos autorais e utilidade.', image: 'sage' },
-  { date: '15 de setembro', read: 2, title: 'Como proteger sua carteira', text: 'Proteja sua carteira, seus ativos e sua identidade.', image: 'golden' },
+  { date: '12 de setembro', read: 6, title: 'Como funciona a propriedade de NFTs', text: 'Aprenda a colecionar, negociar e verificar ativos digitais.', image: 'ivory', hash: 'propriedade' },
+  { date: '13 de setembro', read: 2, title: '10 artistas digitais para acompanhar', text: 'Conheça criadores que moldam a cultura digital.', image: 'emerald', hash: 'criadores' },
+  { date: '15 de setembro', read: 3, title: 'Raridade, atributos e procedência', text: 'Entenda raridade, procedência, direitos autorais e utilidade.', image: 'sage', hash: 'atributos' },
+  { date: '15 de setembro', read: 2, title: 'Como proteger sua carteira', text: 'Proteja sua carteira, seus ativos e sua identidade.', image: 'golden', hash: 'carteira' },
 ]
 
-/** "Diário da Cunhagem": conteúdo editorial é fora do escopo, então os cards não são links. */
+/** "Diário da Cunhagem": cada card abre a seção correspondente do guia (`/learn#…`). O link do título cobre o card inteiro. */
 function Journal() {
   return (
     <section aria-labelledby="journal-title" className={cn(container, 'mt-24 hidden lg:block')}>
@@ -425,16 +425,20 @@ function Journal() {
       <p className="mt-4 text-center text-sm text-muted">Histórias, guias e insights para colecionadores sobre o universo da propriedade digital.</p>
       <ul className="mt-10 grid grid-cols-4 gap-6">
         {POSTS.map((p) => (
-          <li key={p.title} className="bg-surface">
+          <li key={p.title} className="group relative bg-surface transition-colors focus-within:bg-surface-2 hover:bg-surface-2">
             <img src={`/assets/nfts/ape-${p.image}-sm.webp`} alt="" width={250} height={250} loading="lazy" className="h-[195px] w-full object-cover object-top" />
             <div className="space-y-2 p-4">
               <p className="text-xs text-muted">
                 {p.date} | Leitura de {p.read} min
               </p>
-              <h3 className="text-sm font-bold leading-5">{p.title}</h3>
+              <h3 className="text-sm font-bold leading-5">
+                <Link to="/learn" hash={p.hash} className="after:absolute after:inset-0 after:content-['']">
+                  {p.title}
+                </Link>
+              </h3>
               <p className="text-xs leading-4 text-muted">{p.text}</p>
-              <p className="text-xs font-bold text-secondary" title="Indisponível nesta versão">
-                Em breve
+              <p className="inline-flex items-center gap-1 text-xs font-bold text-accent group-hover:underline" aria-hidden>
+                Ler mais <ArrowRight className="size-3.5" />
               </p>
             </div>
           </li>
