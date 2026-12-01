@@ -253,3 +253,25 @@ test.describe('Navegação inferior (mobile)', () => {
     await expect(page.getByLabel(/Buscar NFTs/)).toBeFocused()
   })
 })
+
+test.describe('Painel de cenários', () => {
+  test('aplicar um cenário recarrega a página e muda os dados, mesmo com âncora na URL @mobile', async ({ page, app }) => {
+    await app.open('/')
+    await page.goto('/#catalogo')
+    await expect(page.getByTestId('nft-card').first()).toBeVisible()
+    await page.getByTestId('mock-panel-trigger').click()
+    await page.getByLabel('Cenário', { exact: true }).selectOption('vazio')
+    await page.getByRole('button', { name: 'Aplicar cenário' }).click()
+    await expect(page.getByTestId('empty-state')).toBeVisible()
+    // O cenário ativo fica visível no botão, também no mobile.
+    await expect(page.getByTestId('mock-panel-current')).toBeVisible()
+    await expect(page.getByTestId('mock-panel-current')).toHaveText('Cenário: Catálogo vazio')
+
+    // "Resetar tudo" restaura os dados e aplica o cenário selecionado no painel.
+    await page.getByTestId('mock-panel-trigger').click()
+    await page.getByLabel('Cenário', { exact: true }).selectOption('padrao')
+    await page.getByRole('button', { name: 'Resetar tudo' }).click()
+    await expect(page.getByTestId('nft-card').first()).toBeVisible()
+    await expect(page).toHaveURL('/')
+  })
+})
