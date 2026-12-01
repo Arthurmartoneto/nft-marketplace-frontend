@@ -1,8 +1,8 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Loader2, Search, SlidersHorizontal } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Loader2, Search, SlidersHorizontal, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { CatalogParams } from '@/contracts'
+import { CATEGORY_LABEL, CatalogParams, NETWORK_LABEL } from '@/contracts'
 import { normalizeCatalog, q } from '@/api/queries'
 import { CatalogFilters, SortSelect } from '@/components/catalog-filters'
 import { NftCard, NftCardSkeleton } from '@/components/nft-card'
@@ -47,7 +47,7 @@ function HomePage() {
           <h2 id="catalog-title" className="text-3xl font-semibold sm:text-4xl">
             Explore o marketplace
           </h2>
-          <p className="text-muted">Busque, filtre e ordene a coleção completa.</p>
+          <p className="text-muted sm:text-lg">Busque, filtre e ordene a coleção completa.</p>
         </div>
         <SearchBox value={search.q ?? ''} onChange={(q) => update({ q: q || undefined })} />
         <div className="mt-6 grid gap-8 lg:grid-cols-[240px_1fr]">
@@ -99,11 +99,28 @@ function SearchBox({ value, onChange }: { value: string; onChange: (v: string) =
   )
 }
 
+/** Filtros ativos como chips removíveis: o estado fica visível mesmo com o painel fechado (mobile). */
+function activeFilters(s: CatalogParams): { key: string; label: string; clear: Patch }[] {
+  const chips = (s.category ?? []).map((c) => ({
+    key: `cat-${c}`,
+    label: CATEGORY_LABEL[c],
+    clear: { category: s.category!.length > 1 ? s.category!.filter((x) => x !== c) : undefined } as Patch,
+  }))
+  if (s.network) chips.push({ key: 'network', label: NETWORK_LABEL[s.network], clear: { network: undefined } })
+  if (s.minPrice || s.maxPrice) {
+    const label = s.minPrice && s.maxPrice ? `${s.minPrice} a ${s.maxPrice} ETH` : s.minPrice ? `A partir de ${s.minPrice} ETH` : `Até ${s.maxPrice} ETH`
+    chips.push({ key: 'price', label, clear: { minPrice: undefined, maxPrice: undefined } })
+  }
+  if (s.available) chips.push({ key: 'available', label: 'Somente disponíveis', clear: { available: undefined } })
+  return chips
+}
+
 function Results({ search, update }: { search: CatalogParams; update: (p: Patch, o?: { resetPage?: boolean }) => void }) {
   const query = useQuery(q.catalog(search))
   const { data, isPending, isError, error, isFetching, isPlaceholderData, refetch } = query
   const page = search.page ?? 1
   const resultsRef = useRef<HTMLDivElement>(null)
+  const chips = activeFilters(search)
 
   const goTo = (p: number) => {
     update({ page: p > 1 ? p : undefined }, { resetPage: false })
@@ -127,6 +144,13 @@ function Results({ search, update }: { search: CatalogParams; update: (p: Patch,
             <DialogTrigger asChild>
               <Button variant="secondary" size="sm" className="lg:hidden">
                 <SlidersHorizontal aria-hidden /> Filtros
+                {chips.length > 0 && (
+                  <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1 text-xs font-bold" data-testid="filter-count">
+                    <span className="sr-only">, </span>
+                    {chips.length}
+                    <span className="sr-only"> {chips.length === 1 ? 'ativo' : 'ativos'}</span>
+                  </span>
+                )}
               </Button>
             </DialogTrigger>
             <DialogContent title="Filtros" side="left">
@@ -136,6 +160,24 @@ function Results({ search, update }: { search: CatalogParams; update: (p: Patch,
           <SortSelect value={search.sort} onChange={(sort) => update({ sort })} />
         </div>
       </div>
+
+      {chips.length > 0 && (
+        <ul className="flex flex-wrap gap-2" aria-label="Filtros ativos" data-testid="active-filters">
+          {chips.map((c) => (
+            <li key={c.key}>
+              <button
+                type="button"
+                onClick={() => update(c.clear)}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-surface py-1 pl-4 pr-3 text-sm font-semibold transition-colors hover:bg-surface-2"
+              >
+                <span className="sr-only">Remover filtro </span>
+                {c.label}
+                <X className="size-4 text-muted" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div ref={resultsRef} tabIndex={-1} className="scroll-mt-24 outline-none" aria-busy={isFetching} data-testid="results">
         {isError && !data ? (
@@ -203,26 +245,25 @@ function Hero() {
   return (
     <section aria-labelledby="hero-title" className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-8 pt-12 md:grid-cols-2 md:pt-20">
       <div className="space-y-6">
-        <h1 id="hero-title" className="text-4xl font-semibold leading-tight sm:text-5xl lg:text-6xl">
+        <h1 id="hero-title" className="text-[2.5rem] font-semibold leading-[1.1] sm:text-5xl sm:leading-[1.1] lg:text-[4.1875rem]">
           Descubra arte digital e colecione NFTs
         </h1>
-        <p className="text-lg text-[#d4d4d4] sm:text-xl">Marketplace de NFTs: colecione arte de mais de 12 artistas independentes.</p>
-        <Button size="lg" asChild>
+        <p className="max-w-[34ch] text-lg leading-relaxed sm:text-[1.375rem]">Colecione obras de 12 artistas independentes em Ethereum, Polygon e Arbitrum.</p>
+        <Button size="lg" asChild className="max-sm:w-full">
           <a href="#catalogo">Explorar coleção</a>
         </Button>
-        <dl className="flex gap-8 font-mono">
-          <div>
-            <dt className="text-sm text-muted">Obras</dt>
-            <dd className="text-2xl font-bold">48</dd>
-          </div>
-          <div>
-            <dt className="text-sm text-muted">Artistas</dt>
-            <dd className="text-2xl font-bold">12</dd>
-          </div>
-          <div>
-            <dt className="text-sm text-muted">Redes</dt>
-            <dd className="text-2xl font-bold">3</dd>
-          </div>
+        {/* dt depois do dd no visual (número em destaque), mas dt/dd em ordem no DOM. */}
+        <dl className="flex gap-8 pt-2 sm:gap-10">
+          {[
+            ['Obras', '48'],
+            ['Artistas', '12'],
+            ['Redes', '3'],
+          ].map(([label, value]) => (
+            <div key={label} className="flex flex-col-reverse">
+              <dt className="text-base text-muted sm:text-xl">{label}</dt>
+              <dd className="font-mono text-[1.375rem] font-bold sm:text-[1.75rem]">{value}</dd>
+            </div>
+          ))}
         </dl>
       </div>
       <img
@@ -241,9 +282,12 @@ function Featured() {
   const { data, isPending, isError, refetch } = useQuery(q.featured())
   return (
     <section aria-labelledby="featured-title" className="mx-auto max-w-6xl px-5 py-8">
-      <h2 id="featured-title" className="mb-6 text-3xl font-semibold">
-        Destaques
-      </h2>
+      <div className="mb-8 space-y-2">
+        <h2 id="featured-title" className="text-3xl font-semibold sm:text-4xl">
+          Destaques
+        </h2>
+        <p className="text-muted sm:text-lg">Uma seleção de obras para começar a sua coleção.</p>
+      </div>
       {isPending ? (
         <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label="Carregando destaques">
           {[0, 1, 2].map((i) => (

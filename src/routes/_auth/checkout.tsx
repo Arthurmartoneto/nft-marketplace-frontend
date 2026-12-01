@@ -335,7 +335,7 @@ function WalletStep({
 function WalletOption({ wallet, checked, onChange }: { wallet: Wallet; checked: boolean; onChange: () => void }) {
   return (
     <label className={cn('flex cursor-pointer items-center gap-4 rounded-[var(--radius-md)] border-2 bg-surface-2 p-4', checked ? 'border-primary' : 'border-transparent')}>
-      <input type="radio" name="wallet" checked={checked} onChange={onChange} className="size-4 accent-[#a259ff]" />
+      <input type="radio" name="wallet" checked={checked} onChange={onChange} className="size-4 accent-[#d28a4c]" />
       <span className="flex-1">
         <span className="block font-semibold">
           {wallet.label} <span className="text-sm font-normal text-muted">({wallet.role === 'primary' ? 'principal' : 'secundária'})</span>

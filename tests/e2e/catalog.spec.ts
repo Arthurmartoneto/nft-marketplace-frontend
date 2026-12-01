@@ -53,6 +53,13 @@ test.describe('Catálogo', () => {
     await expect(page).toHaveURL(/category=/)
     const cards = page.getByTestId('nft-card')
     await expect(cards.first()).toBeVisible()
+    // Chips de filtros ativos: remover um chip atualiza a URL e mantém os demais.
+    const chips = page.getByTestId('active-filters').getByRole('button')
+    await expect(chips).toHaveCount(2)
+    await chips.filter({ hasText: 'Fotografia' }).click()
+    await expect(chips).toHaveCount(1)
+    await expect(page).toHaveURL(/category=.*music/)
+    await expect(page).not.toHaveURL(/photography/)
     await page.getByLabel('Preço máximo em ETH').fill('0.0001')
     await page.getByRole('button', { name: 'Aplicar preço' }).click()
     await expect(page.getByTestId('empty-state')).toBeVisible()

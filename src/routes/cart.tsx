@@ -71,7 +71,7 @@ function CartPage() {
                 {quote.error.message}
               </Alert>
             ) : quote.data ? (
-              <SummaryRows totals={quote.data} feeLabel="Taxa de rede (estimada, Ethereum)" />
+              <SummaryRows totals={quote.data} feeLabel="Taxa de rede (estimada)" />
             ) : null}
           </div>
           {quote.data && !quote.data.valid ? (

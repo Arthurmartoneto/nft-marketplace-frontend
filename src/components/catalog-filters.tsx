@@ -32,7 +32,7 @@ export function CatalogFilters({ search, onChange, idPrefix = 'f' }: { search: C
               checked={search.category?.includes(c) ?? false}
               onCheckedChange={(v) => toggleCategory(c, v === true)}
             />
-            <label htmlFor={`${idPrefix}-cat-${c}`} className="cursor-pointer text-sm">
+            <label htmlFor={`${idPrefix}-cat-${c}`} className="flex-1 cursor-pointer py-0.5 text-sm">
               {CATEGORY_LABEL[c]}
             </label>
           </div>
@@ -44,6 +44,7 @@ export function CatalogFilters({ search, onChange, idPrefix = 'f' }: { search: C
           Rede
         </label>
         <NativeSelect
+          tone="dark"
           id={`${idPrefix}-network`}
           value={search.network ?? ''}
           onChange={(e) => onChange({ network: (e.target.value || undefined) as Network | undefined })}
@@ -62,7 +63,7 @@ export function CatalogFilters({ search, onChange, idPrefix = 'f' }: { search: C
 
       <div className="flex items-center gap-3">
         <Checkbox id={`${idPrefix}-available`} checked={!!search.available} onCheckedChange={(v) => onChange({ available: v === true || undefined })} />
-        <label htmlFor={`${idPrefix}-available`} className="cursor-pointer text-sm">
+        <label htmlFor={`${idPrefix}-available`} className="flex-1 cursor-pointer py-0.5 text-sm">
           Somente disponíveis
         </label>
       </div>
@@ -85,7 +86,7 @@ export function SortSelect({ value, onChange }: { value: SortOption | undefined;
       <label htmlFor="sort" className="whitespace-nowrap text-sm font-semibold max-sm:sr-only">
         Ordenar por
       </label>
-      <NativeSelect id="sort" className="h-11 w-auto min-w-0 max-w-full" value={value ?? 'recent'} onChange={(e) => onChange(e.target.value === 'recent' ? undefined : (e.target.value as SortOption))}>
+      <NativeSelect id="sort" tone="dark" className="h-11 w-auto min-w-0 max-w-full" value={value ?? 'recent'} onChange={(e) => onChange(e.target.value === 'recent' ? undefined : (e.target.value as SortOption))}>
         {SortOption.options.map((s) => (
           <option key={s} value={s}>
             {SORT_LABEL[s]}
@@ -120,6 +121,8 @@ function PriceFilter({ search, onChange, idPrefix }: { search: CatalogParams; on
               Preço mínimo em ETH
             </label>
             <Input
+              tone="dark"
+              className="px-4"
               id={`${idPrefix}-min`}
               inputMode="decimal"
               placeholder="Mín."
@@ -134,6 +137,8 @@ function PriceFilter({ search, onChange, idPrefix }: { search: CatalogParams; on
               Preço máximo em ETH
             </label>
             <Input
+              tone="dark"
+              className="px-4"
               id={`${idPrefix}-max`}
               inputMode="decimal"
               placeholder="Máx."

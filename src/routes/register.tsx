@@ -60,7 +60,7 @@ function RegisterPage() {
       </form>
       <p className="mt-6 text-center text-sm text-muted">
         Já tem conta?{' '}
-        <Link to="/login" search={{ redirect: search.redirect, reason: undefined }} className="font-semibold text-[#c9a3ff] hover:underline">
+        <Link to="/login" search={{ redirect: search.redirect, reason: undefined }} className="font-semibold text-accent hover:underline">
           Entrar
         </Link>
       </p>

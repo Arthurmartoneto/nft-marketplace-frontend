@@ -16,19 +16,19 @@ export function SummaryRows({ totals, feeLabel = 'Taxa de rede' }: { totals: Tot
     <dl className="space-y-3 font-mono text-sm" data-testid="summary">
       <div className="flex justify-between gap-4">
         <dt className="text-muted">Subtotal</dt>
-        <dd data-testid="summary-subtotal">{formatEth(totals.subtotalEth, 6)}</dd>
+        <dd className="whitespace-nowrap" data-testid="summary-subtotal">{formatEth(totals.subtotalEth, 6)}</dd>
       </div>
       <div className="flex justify-between gap-4">
         <dt className="text-muted">Desconto{totals.coupon ? ` (${totals.coupon.code})` : ''}</dt>
-        <dd data-testid="summary-discount">{totals.discountEth === '0' ? '—' : `− ${formatEth(totals.discountEth, 6)}`}</dd>
+        <dd className="whitespace-nowrap" data-testid="summary-discount">{totals.discountEth === '0' ? '—' : `− ${formatEth(totals.discountEth, 6)}`}</dd>
       </div>
       <div className="flex justify-between gap-4">
         <dt className="text-muted">{feeLabel}</dt>
-        <dd data-testid="summary-fee">{formatEth(totals.networkFeeEth, 6)}</dd>
+        <dd className="whitespace-nowrap" data-testid="summary-fee">{formatEth(totals.networkFeeEth, 6)}</dd>
       </div>
       <div className="flex justify-between gap-4 border-t border-white/10 pt-3 text-base font-bold">
         <dt>Total</dt>
-        <dd data-testid="summary-total">{formatEth(totals.totalEth, 6)}</dd>
+        <dd className="whitespace-nowrap" data-testid="summary-total">{formatEth(totals.totalEth, 6)}</dd>
       </div>
     </dl>
   )

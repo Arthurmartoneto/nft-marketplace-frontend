@@ -71,7 +71,7 @@ function LoginPage() {
       </form>
       <p className="mt-6 text-center text-sm text-muted">
         Ainda não tem conta?{' '}
-        <Link to="/register" search={{ redirect: search.redirect }} className="font-semibold text-[#c9a3ff] hover:underline">
+        <Link to="/register" search={{ redirect: search.redirect }} className="font-semibold text-accent hover:underline">
           Criar conta
         </Link>
       </p>

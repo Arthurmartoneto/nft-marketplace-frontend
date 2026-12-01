@@ -139,7 +139,7 @@ function NftView({ nft }: { nft: NftDetail }) {
                   <label
                     key={e.id}
                     className={cn(
-                      'flex cursor-pointer items-center justify-between gap-4 rounded-[var(--radius-md)] border-2 bg-surface p-4',
+                      'flex cursor-pointer items-center justify-between gap-4 rounded-[var(--radius-md)] border-2 bg-surface p-4 transition-colors',
                       selected ? 'border-primary' : 'border-transparent hover:border-border',
                     )}
                   >
@@ -150,7 +150,7 @@ function NftView({ nft }: { nft: NftDetail }) {
                         value={e.id}
                         checked={selected}
                         onChange={() => navigate({ search: { edition: e.id }, replace: true, resetScroll: false })}
-                        className="size-4 accent-[#a259ff]"
+                        className="size-4 accent-[#d28a4c]"
                       />
                       <span>
                         <span className="block font-semibold">{e.name}</span>
@@ -159,7 +159,7 @@ function NftView({ nft }: { nft: NftDetail }) {
                         </span>
                       </span>
                     </span>
-                    <span className="font-mono font-bold" data-testid={`edition-price-${e.id}`}>
+                    <span className="whitespace-nowrap font-mono font-bold" data-testid={`edition-price-${e.id}`}>
                       {formatEth(e.priceEth)}
                     </span>
                   </label>
@@ -192,10 +192,10 @@ function NftView({ nft }: { nft: NftDetail }) {
                 </Alert>
               )}
               <div className="flex flex-col gap-3 sm:flex-row">
-                <Button className="flex-1" onClick={() => addToCart(false)} loading={add.isPending}>
+                <Button className="sm:flex-1" onClick={() => addToCart(false)} loading={add.isPending}>
                   <ShoppingCart aria-hidden /> Adicionar ao carrinho
                 </Button>
-                <Button className="flex-1" variant="outline" onClick={() => addToCart(true)} disabled={add.isPending}>
+                <Button className="sm:flex-1" variant="outline" onClick={() => addToCart(true)} disabled={add.isPending}>
                   Comprar agora
                 </Button>
               </div>
@@ -253,7 +253,7 @@ function FavoriteButton({ nft }: { nft: NftDetail }) {
       onClick={() => toggle.mutate({ nftId: nft.id, favorite: !fav, name: nft.name })}
       data-testid="favorite-button"
     >
-      <Heart aria-hidden className={fav ? 'fill-[#ff6b9a] text-[#ff6b9a]' : ''} />
+      <Heart aria-hidden className={fav ? 'fill-accent text-accent' : ''} />
     </Button>
   )
 }

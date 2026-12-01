@@ -8,7 +8,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
       <div className="flex items-center px-5 py-12 sm:px-12">
         <div className="mx-auto w-full max-w-md">
           <h1 className="text-4xl font-semibold sm:text-5xl">{title}</h1>
-          <p className="mb-8 mt-3 text-lg text-[#d4d4d4]">{subtitle}</p>
+          <p className="mb-8 mt-3 text-lg text-muted">{subtitle}</p>
           {children}
         </div>
       </div>

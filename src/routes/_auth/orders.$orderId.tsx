@@ -114,7 +114,7 @@ function OrderView({ order }: { order: Order }) {
                   {order.txHash}
                 </span>
                 {order.explorerUrl && (
-                  <a href={order.explorerUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#c9a3ff] underline">
+                  <a href={order.explorerUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent underline">
                     Ver no explorador (simulado) <ExternalLink className="size-4" aria-hidden />
                     <span className="sr-only">(abre em nova aba)</span>
                   </a>

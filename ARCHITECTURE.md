@@ -146,6 +146,13 @@ Regras no cliente (`src/realtime/socket.ts`):
 - **Ajustes de contraste (AA)**: o botão primário usa `#9645F5` (branco sobre `#A259FF` dá 3,9:1; sobre `#9645F5`, 4,7:1). O texto secundário `#858584` foi clareado para `#B8B8B7` (≥ 4,8:1 nas três superfícies) e o vermelho de erro para `#FF9B9B`.
 - **Assets substituídos**: as artes dos NFTs, o hero e os avatares são SVGs generativos determinísticos (`scripts/generate-assets.mjs`), versionados e servidos localmente. As fontes são servidas de `public/fonts` (Work Sans 400/600, Space Mono 400/700), sem dependência de rede.
 - **Hero da página inicial**: arte estática do layout. Os destaques vêm da API numa faixa logo abaixo. Isso mantém o elemento de LCP independente da camada de dados (veja Performance).
+- **Decisões de UX**:
+  - Filtros ativos aparecem como chips removíveis acima dos resultados, e o botão "Filtros" (mobile) mostra a contagem: o estado da URL fica visível mesmo com o painel fechado.
+  - Campos de formulário são brancos (login, cadastro, pagamento); os controles do catálogo (rede, preço, ordenação) usam a variante escura para não competir com as obras. O `<select>` continua nativo (teclado e leitores de tela), só com a aparência ajustada.
+  - Valores em ETH nunca quebram linha e usam algarismos tabulares (Space Mono), para comparar preços e totais na vertical.
+  - No mobile, as ações de compra do detalhe ocupam a largura toda, com 48 px de altura; o CTA do hero também.
+  - Botões têm transição e feedback de pressionado; cards elevam no hover e no foco por teclado. Tudo respeita `prefers-reduced-motion`.
+  - Obras esgotadas ficam com a imagem atenuada, além do texto "Esgotado" (a cor não é o único indicador).
 - **Fora do escopo** (rankings, atividade, ofertas, suporte, newsletter): aparecem como indisponíveis, sem simular sucesso.
 
 ## Performance

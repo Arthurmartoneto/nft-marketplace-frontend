@@ -8,11 +8,11 @@ export function Skeleton({ className, ...props }: React.ComponentProps<'div'>) {
   return <div aria-hidden className={cn('skeleton rounded-[var(--radius-sm)]', className)} {...props} />
 }
 
-const badge = cva('inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold', {
+const badge = cva('inline-flex items-center gap-1 rounded-full border border-line px-3 py-1 text-xs font-medium', {
   variants: {
     tone: {
-      neutral: 'bg-surface-2 text-foreground',
-      primary: 'bg-primary/20 text-[#d6b8ff]',
+      neutral: 'text-muted',
+      primary: 'border-primary text-accent',
       success: 'bg-success/15 text-success',
       warning: 'bg-warning/15 text-warning',
       danger: 'bg-danger/15 text-danger',
@@ -57,7 +57,7 @@ export function Alert({
       <Icon className="mt-0.5 size-5 shrink-0" aria-hidden />
       <div className="flex-1 space-y-1">
         <p className="font-semibold">{title}</p>
-        {children && <div className="text-sm text-[#e5e5e5]">{children}</div>}
+        {children && <div className="text-sm text-muted">{children}</div>}
       </div>
       {action}
     </div>
@@ -68,7 +68,7 @@ export function Checkbox({ className, ...props }: React.ComponentProps<typeof C.
   return (
     <C.Root
       className={cn(
-        'grid size-5 shrink-0 place-items-center rounded-[5px] border-2 border-muted data-[state=checked]:border-primary data-[state=checked]:bg-primary',
+        'grid size-5 shrink-0 place-items-center rounded-[5px] border-2 border-muted transition-colors hover:border-foreground data-[state=checked]:border-primary data-[state=checked]:bg-primary',
         className,
       )}
       {...props}

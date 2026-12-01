@@ -1,36 +1,35 @@
 @import 'tailwindcss';
 
-/* Fontes locais (Work Sans + Space Mono), servidas de /public/fonts. */
-@font-face { font-family: 'Work Sans'; font-weight: 400; font-display: swap; src: url('/fonts/work-sans-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Work Sans'; font-weight: 600; font-display: swap; src: url('/fonts/work-sans-latin-600-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Space Mono'; font-weight: 400; font-display: swap; src: url('/fonts/space-mono-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Space Mono'; font-weight: 700; font-display: swap; src: url('/fonts/space-mono-latin-700-normal.woff2') format('woff2'); }
+/* Fonte local (Roboto Mono, a única família do layout), servida de /public/fonts. */
+@font-face { font-family: 'Roboto Mono'; font-weight: 400; font-display: swap; src: url('/fonts/roboto-mono-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Roboto Mono'; font-weight: 500; font-display: swap; src: url('/fonts/roboto-mono-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Roboto Mono'; font-weight: 700; font-display: swap; src: url('/fonts/roboto-mono-latin-700-normal.woff2') format('woff2'); }
 
-/* Tokens de design (ver ARCHITECTURE.md › Fidelidade visual). */
+/* Tokens do Figma (variáveis color/* e font/family). Ver ARCHITECTURE.md › Fidelidade visual. */
 @theme {
-  --font-sans: 'Work Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Space Mono', ui-monospace, monospace;
+  --font-sans: 'Roboto Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --font-mono: 'Roboto Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
-  --color-background: #2b2b2b;
-  --color-surface: #3b3b3b;
-  --color-surface-2: #454545;
-  --color-foreground: #ffffff;
-  /* #858584 do layout tem 3,6:1 sobre #2B2B2B; clareado para ≥ 4,8:1 sobre #2B2B2B, #3B3B3B e #454545 (AA). */
-  --color-muted: #b8b8b7;
-  --color-border: #5a5a5a;
-  /* #A259FF do layout com texto branco dá 3,9:1; #9645F5 dá 4,7:1 (AA). O tom original segue nos acentos. */
-  --color-primary: #9645f5;
-  --color-primary-strong: #7f35d6;
-  --color-accent: #a259ff;
-  --color-primary-foreground: #ffffff;
-  --color-success: #3fd17f;
+  --color-background: #140d0a; /* color/ink */
+  --color-surface: #241612; /* color/surface-card */
+  --color-surface-2: #38220f; /* color/surface-dark */
+  --color-foreground: #f5f1eb; /* color/foreground */
+  --color-muted: #cfb28c; /* color/text-secondary */
+  --color-secondary: #b39463; /* color/secondary */
+  --color-border: #55321f; /* color/border-soft: contorno de campos */
+  --color-line: #3f2319; /* color/border: divisórias */
+  --color-primary: #d28a4c; /* color/primary */
+  --color-primary-strong: #e89b55;
+  --color-accent: #e89b55; /* color/text-accent */
+  --color-primary-foreground: #140d0a;
+  --color-success: #7fd19b;
   --color-warning: #ffc24b;
-  /* Claro o bastante para 4,7:1 sobre #454545 (texto de erro em cards). */
-  --color-danger: #ff9b9b;
+  --color-danger: #ff9b8a;
 
-  --radius-sm: 10px;
-  --radius-md: 15px;
-  --radius-lg: 20px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-art: 16px;
 
   --animate-shimmer: shimmer 1.6s linear infinite;
   @keyframes shimmer {
@@ -45,12 +44,27 @@
     @apply bg-background text-foreground font-sans antialiased;
     min-height: 100dvh;
   }
-  :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }
-  ::selection { background: var(--color-primary); color: white; }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  ::selection { background: var(--color-primary); color: var(--color-primary-foreground); }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  /* Valores (ETH, quantidades) alinham em colunas. */
+  .font-mono, dd { font-variant-numeric: tabular-nums; }
+}
+
+/* Seta do select: o nativo é mantido (teclado e leitores de tela), só a aparência muda. */
+@utility select-chevron {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23f5f1eb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+@utility select-chevron-light {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 @utility skeleton {
-  background: linear-gradient(90deg, #3b3b3b 0%, #4b4b4b 40%, #3b3b3b 80%);
+  background: linear-gradient(90deg, #241612 0%, #38220f 40%, #241612 80%);
   background-size: 200% 100%;
   animation: var(--animate-shimmer);
   @media (prefers-reduced-motion: reduce) { animation: none; }

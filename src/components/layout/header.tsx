@@ -57,7 +57,7 @@ export function Header() {
     setOpen(true)
   }
 
-  const navLink = 'rounded-[var(--radius-lg)] px-3 py-2 font-semibold hover:bg-surface [&.active]:text-[#c9a3ff]'
+  const navLink = 'rounded-[var(--radius-lg)] px-3 py-2 font-semibold hover:bg-surface [&.active]:text-accent'
 
   return (
     <header className="sticky top-0 z-30 border-b border-white/5 bg-background/95 backdrop-blur">
